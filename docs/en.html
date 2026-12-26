@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later
+     Copyright (c) 2026 David Crespo Tascón
+     MetalZX's guide, English. MetalZX only: the card, the launcher and the sections every app shares are in the
+     RetroMetal guide (RaspMetal's guides/retrometal/, on the launcher repository's Pages), linked from here. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MetalZX guide</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="bar">
+  <a class="name" href="#top">METALZX</a>
+  <span class="lang"><a class="on" href="en.html">English</a> <a href="es.html">Español</a></span>
+  <span class="stripes" aria-hidden="true"></span>
+</header>
+
+<main id="top">
+<h1 class="title">METALZX</h1>
+<p class="lead">The ZX Spectrum for the Raspberry Pi, through ESPectrum · version 0.5.0 beta</p>
+
+<nav class="toc">
+<ol>
+  <li><a href="#start">Quick start</a></li>
+  <li><a href="#need">What MetalZX needs</a></li>
+  <li><a href="#outer">The outer screen</a></li>
+  <li><a href="#games">GAMES</a></li>
+  <li><a href="#espectrum">ESPECTRUM</a></li>
+  <li><a href="#controls">Controls</a></li>
+  <li><a href="#menu">The menu during a game</a></li>
+  <li><a href="#settings">SETTINGS and ABOUT</a></li>
+  <li><a href="#trouble">Troubleshooting</a></li>
+  <li><a href="#credits">Credits and licences</a></li>
+</ol>
+</nav>
+
+<h2 id="start"><span class="n">1.</span> Quick start</h2>
+<p>MetalZX is the ZX Spectrum on the Raspberry Pi, through Víctor Iborra's ESPectrum emulator. It is one of the apps of
+RetroMetal, a card for the Raspberry Pi that starts into a menu, the launcher. The
+<a href="https://retrometalproject.github.io/launcher/en.html">RetroMetal guide</a> explains the card and the launcher;
+in short:</p>
+<ol class="steps">
+  <li>Make a RetroMetal card: download the starter card and unzip it onto a FAT32 micro SD card
+  (<a href="https://retrometalproject.github.io/launcher/en.html#card">RetroMetal guide, 3</a>).</li>
+  <li>Start the Pi with it, with the network on: a cable, or Wi-Fi joined in NETWORK
+  (<a href="https://retrometalproject.github.io/launcher/en.html#network">5</a>).</li>
+  <li>In CATALOG, put the cursor on MetalZX and press <kbd>Enter</kbd> twice
+  (<a href="https://retrometalproject.github.io/launcher/en.html#catalog">6</a>).</li>
+  <li>Copy your games into a folder <code>SPECTRUM</code> at the card's top level.
+  Copy them from a computer, or through the file server
+  (<a href="https://retrometalproject.github.io/launcher/en.html#network">5.2</a>).</li>
+  <li>In APPS, start MetalZX. GAMES lists your games: put the cursor on one and press <kbd>Enter</kbd> (section 4).</li>
+</ol>
+<p>The Spectrum's ROMs come with MetalZX, by Amstrad's permission. The games don't: bring your own.</p>
+<p>MetalZX's FILES, INPUT and NETWORK sections, and the video rows of its SETTINGS, are the launcher's: the RetroMetal
+guide explains them.</p>
+
+<h2 id="need"><span class="n">2.</span> What MetalZX needs</h2>
+<ul>
+  <li>A <b>Raspberry Pi 3 Model B or B+</b>, a <b>Raspberry Pi 4 Model B</b>, a <b>Raspberry Pi 400</b> or a
+  <b>Raspberry Pi 5</b>.</li>
+  <li>A <b>USB keyboard</b>: it is the Spectrum's keyboard. USB pads are optional: players 1 and 2 are the Spectrum's
+  two joysticks.</li>
+  <li>Your <b>games</b>: snapshots (<code>.sna</code>, <code>.z80</code>, <code>.sp</code>) and tapes
+  (<code>.tap</code>, <code>.tzx</code>). ESPectrum also loads disks (<code>.trd</code>, <code>.scl</code>) and its own
+  snapshots (<code>.esp</code>): section 5.</li>
+</ul>
+
+<h2 id="outer"><span class="n">3.</span> The outer screen</h2>
+<p>This is MetalZX's own screen, shown while no game is running. It has seven sections across the top:</p>
+<ul>
+  <li><b>GAMES</b>: your games, started at once (section 4);</li>
+  <li><b>ESPECTRUM</b>: ESPectrum alone, with its own menus (section 5);</li>
+  <li><b>FILES</b>, <b>INPUT</b>, <b>NETWORK</b>: as in the launcher (RetroMetal guide,
+  <a href="https://retrometalproject.github.io/launcher/en.html#files">8</a>,
+  <a href="https://retrometalproject.github.io/launcher/en.html#input">9</a> and
+  <a href="https://retrometalproject.github.io/launcher/en.html#network">5</a>);</li>
+  <li><b>SETTINGS</b>: the video and the sound (section 8);</li>
+  <li><b>ABOUT</b>: the version, the credits and the technical details (8.2).</li>
+</ul>
+<table class="keys">
+  <tr><th>Keyboard</th><th>Pad</th><th></th></tr>
+  <tr><td><kbd>Ctrl</kbd>+<kbd>←</kbd> <kbd>→</kbd>, <kbd>Shift</kbd>+<kbd>Tab</kbd> <kbd>Tab</kbd></td><td>LB, RB</td><td>the previous or next section</td></tr>
+  <tr><td><kbd>↑</kbd> <kbd>↓</kbd></td><td>d-pad up, down</td><td>move</td></tr>
+  <tr><td><kbd>←</kbd> <kbd>→</kbd>, <kbd>PgUp</kbd> <kbd>PgDn</kbd></td><td>d-pad left, right</td><td>in a list, a page; on a row shown &lt; value &gt;, change it</td></tr>
+  <tr><td><kbd>Enter</kbd></td><td>A</td><td>open a folder, or start a game; in ESPECTRUM, start ESPectrum</td></tr>
+  <tr><td><kbd>Esc</kbd></td><td>B</td><td>up a folder; where there is none above, <kbd>Esc</kbd> twice goes back to the launcher</td></tr>
+</table>
+<p>The line at the foot of the screen shows the keys each section uses.</p>
+
+<h2 id="games"><span class="n">4.</span> GAMES</h2>
+<h3>4.1 Your games</h3>
+<p>GAMES lists the Spectrum's snapshots (<code>.sna</code>, <code>.z80</code>, <code>.sp</code>) and tapes
+(<code>.tap</code>, <code>.tzx</code>) on the card. Copy them from a computer, or through the file server, best into
+<code>SPECTRUM</code> at the card's top level, where GAMES opens; any other folder works too. Put the cursor on one and
+press <kbd>Enter</kbd>: the game starts directly. GAMES opens where you left it, on the last game.</p>
+<figure><img src="images/games.png" alt="GAMES" width="1280" height="720">
+<figcaption>GAMES: games in a folder inside SPECTRUM.</figcaption></figure>
+<pre class="tree">SPECTRUM/          <span class="c">your games, in folders if you like: GAMES opens here</span>
+  nvs.txt          <span class="c">ESPectrum's settings: its machine, its joysticks, its options</span>
+  ESPECTRUM.zx     <span class="c">what the ESPECTRUM section starts; MetalZX makes it</span>
+APPS/metalzx/      <span class="c">MetalZX itself, installed by the launcher</span></pre>
+
+<h3>4.2 How each kind starts</h3>
+<table class="keys">
+  <tr><th>File</th><th>How it starts</th></tr>
+  <tr><td>A snapshot: <code>.sna</code>, <code>.z80</code>, <code>.sp</code></td><td>as it was saved, on its own
+  machine</td></tr>
+  <tr><td>A tape: <code>.tap</code></td><td>on a 128K, loaded at once: the game starts within seconds</td></tr>
+  <tr><td>A tape: <code>.tzx</code></td><td>on a 128K, through its Tape Loader, played in real time, as a real tape.
+  MetalZX chooses Tape Loader and starts the tape for you.</td></tr>
+</table>
+<p>Tapes go on a 128K, so 128K games get their music. To leave a game, open the menu with <kbd>F12</kbd> (a pad's
+Home) and choose EXIT TO MENU (section 7). RESET there starts the game again from the top.</p>
+<figure><img src="images/game.png" alt="A game running" width="1280" height="720">
+<figcaption>A game started from GAMES.</figcaption></figure>
+
+<h2 id="espectrum"><span class="n">5.</span> ESPECTRUM</h2>
+<p>MetalZX's emulator is ESPectrum, by Víctor Iborra (Eremus), of RetroESPMachine: a ZX Spectrum emulator first made
+for ESP32 boards. Its section shows its logo, its author, and a QR code to its page.</p>
+<figure><img src="images/espectrum.png" alt="The ESPECTRUM section" width="1280" height="720">
+<figcaption>The ESPECTRUM section: the QR code opens ESPectrum's page on a phone.</figcaption></figure>
+<p><kbd>Enter</kbd> starts ESPectrum alone, as on its own boards: the Spectrum, with ESPectrum's menus and file
+browsers. Use it for what GAMES doesn't do: other machines, disks, ESPectrum's own saves and options. ESPectrum's page:
+<a href="https://retroespmachine.com/espectrum/">retroespmachine.com/espectrum</a>.</p>
+
+<h3>5.1 ESPectrum's menu</h3>
+<p><kbd>F1</kbd> (a pad's Select) opens ESPectrum's menu over the Spectrum: the machine, the options (the joysticks
+among them) and more. The arrows move, <kbd>Enter</kbd> chooses, <kbd>Esc</kbd> goes back and closes it.</p>
+<figure><img src="images/espectrum-menu.png" alt="ESPectrum's menu" width="1280" height="720">
+<figcaption>ESPectrum's own menu, F1.</figcaption></figure>
+<p>ESPectrum's machines: the ZX Spectrum 48K, 128K and +2A, the Pentagon 128K, and Microdigital's TK90X and TK95.</p>
+
+<h3>5.2 ESPectrum's keys</h3>
+<p>The function keys are ESPectrum's, in ESPectrum alone and in a game started from GAMES:</p>
+<table class="keys">
+  <tr><th>Key</th><th></th></tr>
+  <tr><td><kbd>F1</kbd></td><td>ESPectrum's menu</td></tr>
+  <tr><td><kbd>F2</kbd></td><td>snapshots: <code>.sna</code>, <code>.z80</code>, <code>.sp</code></td></tr>
+  <tr><td><kbd>F3</kbd></td><td>disks for TR-DOS: <code>.trd</code>, <code>.scl</code></td></tr>
+  <tr><td><kbd>F4</kbd></td><td>tapes: <code>.tap</code>, <code>.tzx</code></td></tr>
+  <tr><td><kbd>F5</kbd></td><td>play or stop the tape</td></tr>
+  <tr><td><kbd>F6</kbd></td><td>ESPectrum's own snapshots, <code>.esp</code></td></tr>
+  <tr><td><kbd>F7</kbd></td><td>quick save: the game as it is now, as an <code>.esp</code> snapshot</td></tr>
+  <tr><td><kbd>F9</kbd>, <kbd>F10</kbd></td><td>the volume down, up</td></tr>
+  <tr><td><kbd>F11</kbd></td><td>hard reset</td></tr>
+  <tr><td><kbd>Ctrl</kbd>+<kbd>F11</kbd></td><td>reset into TR-DOS</td></tr>
+</table>
+<p><kbd>F2</kbd>, <kbd>F3</kbd>, <kbd>F4</kbd> and <kbd>F6</kbd> open ESPectrum's file browsers. They show the card
+from its top level, or the last folder used. <kbd>F7</kbd>'s saves go to the card's top level, named after the game
+(<code>Game #0001.esp</code>); <kbd>F6</kbd> loads them back. ESPectrum keeps small index files, named <code>.s</code>,
+<code>.t</code>, <code>.d</code> and <code>.e</code>, in the folders its browsers show, to sort them.</p>
+
+<h3>5.3 Its machine</h3>
+<p>The machine chosen in ESPectrum's menu is the ESPECTRUM section's own: it comes back each time ESPectrum starts from
+here, also after a restart. GAMES never changes it, and chooses the machine for each game itself (4.2).</p>
+<p>To leave ESPectrum, <kbd>F12</kbd> (a pad's Home), then EXIT TO MENU.</p>
+
+<h2 id="controls"><span class="n">6.</span> Controls</h2>
+<h3>6.1 The keyboard</h3>
+<p>In a game, and in ESPectrum alone, the PC keyboard is the Spectrum's:</p>
+<table class="keys">
+  <tr><th>PC key</th><th>The Spectrum's</th></tr>
+  <tr><td>Letters, digits, <kbd>Enter</kbd>, <kbd>Space</kbd></td><td>the same</td></tr>
+  <tr><td><kbd>Shift</kbd></td><td>CAPS SHIFT</td></tr>
+  <tr><td><kbd>Ctrl</kbd></td><td>SYMBOL SHIFT</td></tr>
+  <tr><td><kbd>Backspace</kbd></td><td>DELETE</td></tr>
+  <tr><td><kbd>Esc</kbd></td><td>BREAK; in ESPectrum's menus, back</td></tr>
+  <tr><td><kbd>'</kbd> (without <kbd>Shift</kbd>)</td><td><code>"</code> (SYMBOL SHIFT + P)</td></tr>
+  <tr><td><kbd>,</kbd> <kbd>.</kbd> <kbd>;</kbd></td><td>SYMBOL SHIFT + N, M, O</td></tr>
+  <tr><td><kbd>F1</kbd> to <kbd>F11</kbd></td><td>ESPectrum's (5.2)</td></tr>
+  <tr><td><kbd>F12</kbd></td><td>MetalZX's menu (section 7)</td></tr>
+  <tr><td><kbd>F12</kbd> held 2 seconds</td><td>back to the launcher</td></tr>
+</table>
+
+<h3>6.2 Pads</h3>
+<p>USB pads are the Spectrum's joysticks: player 1 is joystick 1, player 2 joystick 2 (INPUT shows which pad is which
+player: <a href="https://retrometalproject.github.io/launcher/en.html#input">RetroMetal guide, 9</a>). ESPectrum's menu
+(<kbd>F1</kbd>), Options, Joystick chooses each joystick's kind: Sinclair 1 and 2 by default, or Kempston, Cursor,
+Fuller, or keys of your choice. Choose the one the game asks for.</p>
+<table class="keys">
+  <tr><th>Pad</th><th>In a game</th><th>In ESPectrum's menus</th></tr>
+  <tr><td>D-pad or left stick</td><td>the directions</td><td>move</td></tr>
+  <tr><td>The bottom and left buttons (A and X on an Xbox pad)</td><td>fire</td><td>choose</td></tr>
+  <tr><td>The right and top buttons (B and Y)</td><td>Kempston's second fire</td><td>back</td></tr>
+  <tr><td>Select</td><td>ESPectrum's menu (<kbd>F1</kbd>)</td><td><kbd>F1</kbd></td></tr>
+  <tr><td>Start</td><td>the key you give it, with the joystick on keys of your choice</td><td></td></tr>
+  <tr><td>Home</td><td>MetalZX's menu</td><td>MetalZX's menu</td></tr>
+  <tr><td>Select + Start held 1 second</td><td>back to the launcher</td><td>back to the launcher</td></tr>
+</table>
+<p>BUTTONS, in INPUT and in the menu, swaps the two fire buttons (INVERT). Any pad's buttons can be changed in INPUT
+(<a href="https://retrometalproject.github.io/launcher/en.html#input">RetroMetal guide, 9.1</a>).</p>
+
+<h2 id="menu"><span class="n">7.</span> The menu during a game</h2>
+<p><kbd>F12</kbd> (a pad's Home) opens MetalZX's menu over the paused game, or over ESPectrum alone; <kbd>F12</kbd>
+again, or CONTINUE, closes it. <kbd>↑</kbd> <kbd>↓</kbd> choose a row, <kbd>←</kbd> <kbd>→</kbd> change it,
+<kbd>Enter</kbd> does it.</p>
+<figure><img src="images/menu.png" alt="The menu during a game" width="1280" height="720">
+<figcaption>The menu over a game.</figcaption></figure>
+<table class="keys">
+  <tr><th>Row</th><th></th></tr>
+  <tr><td>CONTINUE</td><td>back to the game</td></tr>
+  <tr><td>VIDEO CROP</td><td>on HDMI at 720p and 1080p, how many of the picture's rows show (8.1)</td></tr>
+  <tr><td>VIDEO SCALING</td><td>on HDMI at 720p and 1080p: AREA, HW 2X or INTEGER (8.1)</td></tr>
+  <tr><td>TIMING</td><td>MACHINE (the default): the game's true speed and sound, but on a display at another rate the
+  movement may judder. VIDEO: smooth movement, but there the game runs faster or slower, and its sound higher or lower.
+  Both are the same when the display runs at the game's rate: 50 Hz for the Spectrum, 60 Hz for a TK90X or TK95 on its
+  60 Hz ULA.</td></tr>
+  <tr><td>VIDEO MODE</td><td>the video mode, as in SETTINGS
+  (<a href="https://retrometalproject.github.io/launcher/en.html#settings">RetroMetal guide, 10.1</a>)</td></tr>
+  <tr><td>OSD</td><td>MetalZX's figures at the top right, on or off: the speed, the load, the Pi's temperature</td></tr>
+  <tr><td>BUTTONS</td><td>NORMAL or INVERT: INVERT swaps the pads' two fire buttons</td></tr>
+  <tr><td>RESET</td><td>starts the game again as GAMES started it, a tape from the top; in ESPectrum alone, ESPectrum
+  again on its machine: <kbd>Enter</kbd>, then <kbd>Enter</kbd> again</td></tr>
+  <tr><td>CONTROLS</td><td>the keys and the pads on the screen, in two pages (<kbd>←</kbd> <kbd>→</kbd>)</td></tr>
+  <tr><td>EXIT TO MENU</td><td>back to the outer screen: <kbd>Enter</kbd>, then <kbd>Enter</kbd> again</td></tr>
+  <tr><td>EXIT TO LAUNCHER</td><td>back to the launcher: <kbd>Enter</kbd>, then <kbd>Enter</kbd> again</td></tr>
+</table>
+<p>MetalZX's menu has no saved states: ESPectrum's quick save does that (<kbd>F7</kbd> saves, <kbd>F6</kbd> loads:
+5.2).</p>
+
+<h2 id="settings"><span class="n">8.</span> SETTINGS and ABOUT</h2>
+<p>MetalZX's SETTINGS has the launcher's video rows, VIDEO OUTPUT and VIDEO MODE
+(<a href="https://retrometalproject.github.io/launcher/en.html#settings">RetroMetal guide, 10</a>), and these of its
+own:</p>
+<table class="keys">
+  <tr><th>Row</th><th></th></tr>
+  <tr><td>VIDEO CROP</td><td>how many of the picture's rows show; on HDMI at 720p and 1080p (8.1)</td></tr>
+  <tr><td>VIDEO SCALING</td><td>AREA, HW 2X or INTEGER; on HDMI at 720p and 1080p (8.1)</td></tr>
+  <tr><td>TIMING</td><td>as in the menu (section 7)</td></tr>
+  <tr><td>AUDIO OUTPUT</td><td>on HDMI, the sound by HDMI or by the 3.5 mm JACK (a Pi 3 or a Pi 4 Model B). A display
+  without sound, such as a DVI monitor, gets it on the jack. On composite the sound is always the jack's.</td></tr>
+  <tr><td>AUDIO GAIN</td><td>the volume: 1X (the default), 2X, 4X or 8X, kept for HDMI and for the jack apart. Above
+  1X, "warning: audio may clip": the loudest sounds may distort.</td></tr>
+  <tr><td>AUDIO CHANNELS</td><td>STEREO or MONO; MetalZX's sound is the same on both sides</td></tr>
+  <tr><td>LINK</td><td>for development; off on your card</td></tr>
+  <tr><td>RESTART</td><td>restarts the Pi, back into MetalZX: <kbd>Enter</kbd>, then <kbd>Enter</kbd> again</td></tr>
+  <tr><td>EXIT</td><td>back to the launcher: <kbd>Enter</kbd>, then <kbd>Enter</kbd> again</td></tr>
+  <tr><td>HIDDEN</td><td>the names kept out of the lists: the Pi's own files, and those listed in an
+  <code>ignore.txt</code> at the card's top level (one name a line; <code>*</code> stands for any characters)</td></tr>
+</table>
+<p><kbd>←</kbd> <kbd>→</kbd> change a row shown as &lt; value &gt;. ESPectrum's <kbd>F9</kbd> and <kbd>F10</kbd>
+change its own volume too.</p>
+
+<h3>8.1 The picture</h3>
+<p>The picture is ESPectrum's whole Spectrum screen, its border included: 352 × 272 pixels on HDMI and on PAL
+composite. On composite at 60 Hz (NTSC, PAL60, NTSC 4.43) it is ESPectrum's smaller one, 320 × 240, with less
+border.</p>
+<p>On HDMI at 720p and 1080p, two settings choose how it fills the display, in SETTINGS and in the menu during a
+game:</p>
+<ul>
+  <li><b>VIDEO CROP</b>: NONE shows the whole picture; 270P, 256P, 240P (the default) and 216P show only that many of
+  its middle rows, larger.</li>
+  <li><b>VIDEO SCALING</b>: AREA (the default) fills the display's height, smoothly; HW 2X doubles the picture and lets
+  the Pi scale it to the display; INTEGER is the sharpest, every pixel the same whole number of the display's, inside a
+  black frame.</li>
+</ul>
+
+<h3>8.2 ABOUT</h3>
+<p>ABOUT shows MetalZX's version and build, its licence, where its source code is, and its credits. <kbd>Enter</kbd>
+shows the technical page, and <kbd>Enter</kbd> again goes back: the board, its processor, clock and temperature, the
+memory, the card, the video and the sound, the network and the USB devices. It is updated every second.</p>
+<figure><img src="images/about.png" alt="ABOUT" width="1280" height="720"></figure>
+<p>MetalZX is updated from the launcher's CATALOG
+(<a href="https://retrometalproject.github.io/launcher/en.html#catalog">RetroMetal guide, 6</a>). An update changes
+only MetalZX itself: your games, ESPectrum's settings and your saves stay as they are.</p>
+
+<h2 id="trouble"><span class="n">9.</span> Troubleshooting</h2>
+<p>For the picture, the network and the pads, see the
+<a href="https://retrometalproject.github.io/launcher/en.html#trouble">RetroMetal guide's troubleshooting</a>.</p>
+<table class="keys">
+  <tr><th>What happens</th><th>What to do</th></tr>
+  <tr><td>GAMES says "No games here."</td><td>Copy your games into <code>SPECTRUM</code>, at the card's top level
+  (section 4).</td></tr>
+  <tr><td>A tape game doesn't work on the 128K</td><td>GAMES starts tapes on a 128K. In ESPECTRUM, choose a 48K in
+  ESPectrum's menu (<kbd>F1</kbd>), then load the tape with <kbd>F4</kbd>.</td></tr>
+  <tr><td>A <code>.tzx</code> takes minutes to load</td><td>It plays in real time, as a real tape does. A
+  <code>.tap</code> of the same game loads at once.</td></tr>
+  <tr><td>ESPECTRUM starts on another machine than the last game</td><td>That is right: the ESPECTRUM section keeps its
+  own machine (5.3).</td></tr>
+  <tr><td>A pad does nothing in a game</td><td>INPUT: is it player 1 or 2? Then the joystick's kind: ESPectrum's menu
+  (<kbd>F1</kbd>), Options, Joystick, the one the game asks for (6.2).</td></tr>
+  <tr><td><kbd>Esc</kbd> doesn't leave the game</td><td><kbd>Esc</kbd> is the Spectrum's BREAK. <kbd>F12</kbd> opens
+  MetalZX's menu (section 7).</td></tr>
+  <tr><td>A game stops responding</td><td><kbd>F12</kbd>, then RESET or EXIT TO MENU.</td></tr>
+  <tr><td>The picture is cut at the top and bottom</td><td>On HDMI, VIDEO CROP: NONE shows all of it (8.1).</td></tr>
+  <tr><td>The sound is too quiet, or distorts</td><td>SETTINGS, AUDIO GAIN: higher or lower (section 8); or
+  ESPectrum's <kbd>F9</kbd>, <kbd>F10</kbd>.</td></tr>
+  <tr><td>No sound from the HDMI display</td><td>On a Pi 3 or 4, SETTINGS, AUDIO OUTPUT: HDMI. A display without sound,
+  such as a DVI monitor, has it on the Pi's jack (section 8).</td></tr>
+  <tr><td>ESPectrum's turbo (<kbd>Ctrl</kbd>+<kbd>F2</kbd>) doesn't go faster</td><td>On the Pi, the turbo modes don't
+  speed it up.</td></tr>
+</table>
+
+<h2 id="credits"><span class="n">10.</span> Credits and licences</h2>
+<p>MetalZX © 2026 David Programa. It is free software under the GNU General Public License, version 3 or any later
+version; its source code is at <a href="https://github.com/RetroMetalProject/metalzx">github.com/RetroMetalProject/metalzx</a>.
+MetalZX is not affiliated with Amstrad. MetalZX stands on other people's work. Thank you.</p>
+<p>The emulation: <a href="https://github.com/EremusOne/ESPectrum">ESPectrum</a>, by Víctor Iborra (Eremus),
+co-authored by David Crespo: the ZX Spectrum emulator at its heart, with its menus, machines and ROMs
+(<a href="https://retroespmachine.com/espectrum/">RetroESPMachine</a>). Its README thanks those it is built on, among
+them: <a href="https://github.com/rampa069/ZX-ESPectrum">ZX-ESPectrum</a>, by Ramón Martínez and Jorge Fuertes, after
+Pete Todd's <a href="https://github.com/retrogubbins/paseVGA">PaseVGA</a>, and
+<a href="https://github.com/dcrespo3d/ZX-ESPectrum-Wiimote">ZX-ESPectrum-Wiimote</a>, by David Crespo;
+<a href="https://github.com/jsanchezv/z80cpp">z80cpp</a>, by José Luis Sánchez: the Z80;
+<a href="https://asashnov.github.io/libayemu.html">libayemu</a>, by Alexander Sashnov: the AY-3-8912;
+<a href="https://github.com/bitluni/ESP32Lib">ESP32Lib</a>, by bitluni: the VGA modes and drawing;
+<a href="https://github.com/fdivitto/FabGL">FabGL</a>, by Fabrizio Di Vittorio: the PS/2 keyboard;
+<a href="http://www.fruitcake.plus.com/index.html">Paul Farrow</a>, for his permission to include his ZX81+ IF2 ROM.
+Amstrad, for the ZX Spectrum's ROMs, which it lets emulators carry.</p>
+<p>The platform: <a href="https://github.com/rsta2/circle">Circle</a>, by Rene Stange: the bare-metal C++ environment
+for the Raspberry Pi it is built on, with ChaN's FatFs, the Pi 4's start code (Raspberry Pi Ltd and Stephen Warren) and
+the Wi-Fi driver ported from Plan 9; <a href="https://github.com/smuehlst/circle-stdlib">circle-stdlib</a>, by Stephan
+Mühlstrasser, with <a href="https://github.com/smuehlst/circle-newlib">newlib for Circle</a>: the C and C++ standard
+libraries; <a href="https://github.com/rsta2/hostap">hostap</a>, Circle's fork of Jouni Malinen's hostapd /
+wpa_supplicant: Wi-Fi; <a href="https://terminus-font.sourceforge.net">Terminus</a>, by Dimitar Zhekov, as Debian's
+console-setup ships it: the fonts on screen and on the file server's page;
+<a href="https://github.com/nayuki/QR-Code-generator">QR Code generator</a>, by Project Nayuki: the file server's QR
+code; the <a href="https://github.com/raspberrypi/firmware">Raspberry Pi firmware</a> and its device trees (built from
+<a href="https://github.com/raspberrypi/linux">Raspberry Pi's Linux</a>), by Raspberry Pi Ltd, which the release's zip
+carries.</p>
+<p>The Spectrum's ROMs come with MetalZX by Amstrad's permission; Amstrad keeps their copyright. Raspberry Pi is a
+trademark of Raspberry Pi Ltd. Sinclair and ZX Spectrum belong to their owners.</p>
+
+<footer>MetalZX 0.5.0 beta · © 2026 David Programa · <a href="https://retrometalproject.github.io/launcher/en.html">RetroMetal guide</a></footer>
+</main>
+</body>
+</html>

@@ -1,0 +1,10 @@
+# The Spectrum's default video modes (a 50 Hz machine: a frame a refresh):
+# tools/rpi install puts this in APPS/<slot>/ when the card has none; components/rmvideo rewrites it
+# when a mode is chosen in the menu's VIDEO row; components/rmapps copies it into app.txt
+# hdmi 1280x720 at 50 Hz
+hdmi_group=1
+hdmi_mode=19
+# composite pal progressive
+sdtv_mode=18
+sdtv_aspect=1
+disable_overscan=1

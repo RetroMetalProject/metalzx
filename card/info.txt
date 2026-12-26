@@ -1,0 +1,4 @@
+# The launcher's text for this app (key and value lines)
+title MetalZX
+kind system
+text ZX Spectrum: ESPectrum by Victor Iborra.

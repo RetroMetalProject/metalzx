@@ -1,0 +1,23 @@
+MetalZX 0.5.0.1 beta, build cbab8f66: our changes to code that is other people's (GPLv3 section 5(a))
+
+apps/metalzx/third_party/espectrum/
+  Víctor Iborra's ESPectrum v1.4.15 (2a2c335), copied on 2026-11-24 and changed since, each change marked RASPMETAL
+  and built only with RASPMETAL: ESPectrum's loop handing the core to the platform at each frame and in each wait,
+  the audio task's mix called from the loop, the card mounted by the platform, the video mode chosen by the output
+  and set up again for each machine (the ESP32 restarts instead), USB pads, the About box's text placed for the Pi's
+  CRT mode.
+
+apps/metalzx/pi/
+  Our layer in place of ESP-IDF, FreeRTOS and ESP32Lib's VGA output, since 2026-11-24; fabutils_pi.cpp and
+  ESP32Lib/VGA/ hold lines copied unchanged from ESPectrum's FabGL and ESP32Lib, as their headers say.
+
+patches/circle/
+  Changes to Circle's files, each patch applied by build.sh to a copy of the files it names (Circle itself is left
+  as it is):
+  0001, 2026-11-23: lib/usb/usbdevicefactory.cpp, the 8BitDo Ultimate 2C's 2.4 GHz dongle.
+  0002, 2026-11-24: lib/net/udpconnection.cpp, DHCP replies taken whatever their UDP checksum.
+  0003, 2026-11-24: include/circle/usb/usbdevicefactory.h and lib/usb/usbdevicefactory.cpp, the user device factory,
+        backported from Circle's develop branch (774ef775, 65dccd9d).
+  0004, 2026-12-04: lib/usb/usbgamepadxboxone.cpp, the Xbox One and Series pads' Xbox button.
+  0005, 2026-12-20: lib/net/dnsclient.cpp, the DNS client looks for its answer every 10 ms (not used here).
+  0006, 2026-12-20: lib/net/tcpconnection.cpp, TCP's receive window 44 segments (not used here).
