@@ -154,8 +154,12 @@ static void DrawAboutPublished (const TRMLook &L, const TEmuUIFrame &F, const em
 	char Version[64], Source[128];
 	snprintf (Version, sizeof Version, "Version %s (build %s)", O.version, F.pBuild != 0 ? F.pBuild : "");
 	snprintf (Source, sizeof Source, "The program and its source code: %s", O.source != 0 ? O.source : "");
+	// too long for composite's 720: its words end the copyright's line, the address alone below (no
+	// line more, NTSC's 480 are full)
+	const bool bSplit = O.source != 0 && RMTextWidth (Source, T) > S.nWidth - 2 * L.nPad;
 	const char *const Lines[] = {Version, O.about[0] != 0 ? O.about[0] : "", "Part of Retro Metal Project",
-				     "\xA9 2026 David Programa", O.source != 0 ? Source : 0, 0};
+				     bSplit ? "\xA9 2026 David Programa. The program and its source code:" : "\xA9 2026 David Programa",
+				     bSplit ? O.source : O.source != 0 ? Source : 0, 0};
 	for (int i = 0; Lines[i] != 0; i++, y += T.nHeight + C (L, 1, 6))
 	{
 		const uint32_t Ink = i == 4 ? RMLookCyan : i == 0 || i == 2 ? RMLookDim : RMLookText;
@@ -370,7 +374,11 @@ CEmuOuter::CEmuOuter (const emu_outer_t *pOuter)
 	m_bRecalled (false),
 	m_pRelease (0)
 {
-	for (int i = 0; i < pOuter->nlists; i++) m_Lists.emplace_back (pOuter->lists[i].exts);
+	for (int i = 0; i < pOuter->nlists; i++)
+	{
+		m_Lists.emplace_back (pOuter->lists[i].exts);
+		if (pOuter->state_ext != 0) m_Lists.back ().StateExt = pOuter->state_ext;	// RaspMetal
+	}
 #ifdef EMU_RMNET
 	// RaspMetal: the file server's page in the machine's name, title and decoration; PLAY ON THE PI for
 	// the kinds its lists show. Here, as every machine's screens are made from their description, MetalNext's own too
@@ -400,7 +408,10 @@ const char *const *CEmuOuter::IgnoreFiles (void)
 }
 
 const char *CEmuOuter::HiddenNote (void)		{ return "SD:/ignore.txt"; }
-std::string CEmuOuter::RememberPath (void)		{ return std::string (m_pOuter->lists[0].dir) + "/screens.txt"; }
+std::string CEmuOuter::RememberPath (void)
+{
+	return std::string (m_pOuter->lists[0].dir) + "/" + (m_pOuter->file_prefix != 0 ? m_pOuter->file_prefix : "") + "screens.txt";
+}
 std::string CEmuOuter::RememberKey (unsigned nList)	{ return "list" + std::to_string (nList); }
 const char *CEmuOuter::RememberHeader (void)	{ return "RetroMetal emu_platform: the outer screen's folders and section"; }
 const char *const *CEmuOuter::ListKeys (unsigned nList)	{ (void) nList; return 0; }
@@ -488,10 +499,14 @@ void CEmuOuter::Recall (void)
 	if (f != 0) fclose (f);
 }
 
+#define MANY_ROWS	256			// a folder with more rows shows no release tags
+
 const CEmuOuter::TRelease &CEmuOuter::Release (const std::string &rPath)
 {
 	auto it = m_Releases.find (rPath);
 	if (it != m_Releases.end ()) return it->second;
+	static const TRelease None = {"", "", false};
+	if (m_bManyRows) return None;		// FatFs searches the folder from its start at each open: too slow here
 	TRelease R = {"", "", false};
 	char Tag[8] = "", Info[64] = "";
 	bool bMarked = false;
@@ -614,7 +629,13 @@ void CEmuOuter::Draw (const TEmuUIFrame &rFrame)
 		if (!rL.bRead) Read (nList);
 		const size_t n = rL.Rows.size ();
 		Names.resize (n); Kinds.resize (n); Notes.resize (n); Sizes.resize (n); Rows.resize (n);
-		for (size_t i = 0; i < n; i++)
+		// only the rows that can show (RMLookListBody's scroll, a screen's worth of rows): a row's look may open its
+		// file, and every row's took minutes in a folder of thousands
+		const TRMLook L = EmuOuterLook (F, *m_pOuter);
+		const int nMost = L.nRow > 0 ? L.S.nHeight / L.nRow : (int) n;
+		const int nFirst = std::max (0, rL.nSel < rL.nTop ? rL.nSel : std::max (rL.nTop, rL.nSel - nMost + 1));
+		m_bManyRows = n > MANY_ROWS;
+		for (size_t i = (size_t) nFirst; i < n && i < (size_t) (nFirst + nMost); i++)
 		{
 			const TRMBrowseRow &R = rL.Rows[i];
 			uint32_t Ink, KindInk;

@@ -1,4 +1,4 @@
-MetalZX 0.5.0.1 beta, build cbab8f66: our changes to code that is other people's (GPLv3 section 5(a))
+MetalZX 0.5.0.2 beta, build 3c67d027: our changes to code that is other people's (GPLv3 section 5(a))
 
 apps/metalzx/third_party/espectrum/
   Víctor Iborra's ESPectrum v1.4.15 (2a2c335), copied on 2026-11-24 and changed since, each change marked RASPMETAL
@@ -21,3 +21,5 @@ patches/circle/
   0004, 2026-12-04: lib/usb/usbgamepadxboxone.cpp, the Xbox One and Series pads' Xbox button.
   0005, 2026-12-20: lib/net/dnsclient.cpp, the DNS client looks for its answer every 10 ms (not used here).
   0006, 2026-12-20: lib/net/tcpconnection.cpp, TCP's receive window 44 segments (not used here).
+  0007, 2026-12-27: lib/usb/usbgamepadxbox360.cpp, usbgamepadxboxone.cpp, usbgamepad8bitdo.cpp, usbgamepadps4.cpp and
+        usbgamepadswitchpro.cpp, a pad's rumble (the PS4's LEDs too) sent without waiting for the USB transfer.

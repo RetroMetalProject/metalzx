@@ -5,15 +5,15 @@
 # version: the catalog's; build: its ID, as ABOUT shows it; tag: the release's, which the workflow checks
 # channel: the catalog's (the third number even, stable; odd, test)
 id metalzx
-version 0.5.0.1-beta
-build cbab8f66
-tag v0.5.0.1-beta
+version 0.5.0.2-beta
+build 3c67d027
+tag v0.5.0.2-beta
 channel stable
 licence GPL-3.0-or-later
 source https://github.com/RetroMetalProject/metalzx
 firmware 0641c5bf25d185d5bf25d8dcafd1da6dc8fdbf68
 
-zip metalzx-0.5.0.1-beta.zip pi3,pi4,pi5
+zip metalzx-0.5.0.2-beta.zip pi3,pi4,pi5
 keep cmdline.txt
 keep video.txt
 file APPS/metalzx/COPYING card/COPYING 3972dc9744f6499f0f9b2dbf76696f2ae7ad8af9b23dde66d6af86c9dfb36986
@@ -30,8 +30,8 @@ file APPS/metalzx/bcm2712-rpi-cm5l-cm5io.dtb firmware/bcm2712-rpi-cm5l-cm5io.dtb
 file APPS/metalzx/bcm2712d0-rpi-5-b.dtb firmware/bcm2712d0-rpi-5-b.dtb 9003c3b6243a0fa0b19b30ac6cae7e9f5fe8dc93d9342064a2623f4916040abd
 file APPS/metalzx/cmdline.txt card/cmdline.txt e78800e3a82b58c83a8b04ee723d95fac942e11aaab85e54d6cadd0b40af8b48
 file APPS/metalzx/info.txt card/info.txt 5c62f3e6fd35cd5e75bbe734a5bda227b8866ce6cbc307cb3941e61d28a24c2c
-file APPS/metalzx/kernel8-rpi4.img out/kernel8-rpi4.img f34ef3f8d33736ee529c5fe54169206614469c8863853fbcccc4f7c82a3c4b2c
-file APPS/metalzx/kernel8.img out/kernel8.img c0a8ced191def234931639996b2eb8f6f8b14eb5b9ca5f78f789b722d0601a86
-file APPS/metalzx/kernel_2712.img out/kernel_2712.img 674b07ddf04b6fb3721035962546aaad3b6912faee20436d6348575fcd1449e5
+file APPS/metalzx/kernel8-rpi4.img out/kernel8-rpi4.img 832bf5948a39a9cc92cab2a8474f797ae3ba73777b98747599b23c0df9688c3d
+file APPS/metalzx/kernel8.img out/kernel8.img fabb53a6edcafc56100900fb601505613e97f36331e3bd80bb0ede21acc7a358
+file APPS/metalzx/kernel_2712.img out/kernel_2712.img 2d22cefff77a087c460ee4cfd950b746290e42f3ff632924d8070475e6e38d0b
 file APPS/metalzx/overlays/bcm2712d0.dtbo firmware/overlays/bcm2712d0.dtbo b73210c9256ff4b4963365f9acc49c0f7449f17eeddf21355e23dd011da899ec
 file APPS/metalzx/video.txt card/video.txt 85253d7d40781439b97b0bcdbb8c81b648fd8c3512fbedf452db9f30fb4e43dc

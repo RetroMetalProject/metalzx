@@ -29,6 +29,6 @@ const emu_outer_t zx_outer = {
 	2, {{"GAMES", s_Exts, "SPECTRUM", "No games here."}, {"ESPECTRUM", s_None, "SPECTRUM", ""}},	/* ESPECTRUM: emu_credits' screen */
 	{"The ZX Spectrum for the Raspberry Pi, through ESPectrum",
 	 "Built on Circle (Rene Stange) and circle-stdlib (Stephan M\xFChlstrasser); ESPectrum (V\xED" "ctor Iborra, Eremus).",
-	 "Amstrad's ROMs by their permission. Not affiliated with Amstrad.", 0},
+	 "Put your games in the SPECTRUM/ folder. Amstrad's ROMs by their permission. Not affiliated with Amstrad.", 0},
 	2, s_Controls,
 	"MetalZX", METALZX_VERSION, "https://github.com/RetroMetalProject/metalzx"};

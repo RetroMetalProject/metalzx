@@ -52,6 +52,11 @@ typedef struct emu_outer
 							   card first (METALDORE's ROMs), as a notice shown in place of the
 							   lists, no game started; NULL (or none): nothing missing. Asked as the
 							   outer screen opens, when the card changes and at ENTER */
+	/* RaspMetal (METALDRIVE): for a machine sharing its card folder with another app: its save states'
+	   extension without the slot (three characters; NULL: ".st"), and what the names of its settings.txt, games.txt and
+	   screens.txt start with (NULL: nothing) */
+	const char		*state_ext;
+	const char		*file_prefix;
 } emu_outer_t;
 
 #ifdef __cplusplus
@@ -191,6 +196,7 @@ private:
 
 	bool (*m_pRelease) (const char *pPath, char Tag[8], char Info[64], bool *pMarked);
 	std::map<std::string, TRelease> m_Releases;		// a game's release, read once (its header)
+	bool			m_bManyRows = false;		// the list shown is too long for its games' headers to be read
 	unsigned		m_nCardSeen = 0;		// the frame's nCardChanges when the lists were last marked unread
 	std::vector<TRMLookSetting> m_InputApp;			// INPUT's own rows, the model points into it
 	const emu_notice_t	*Missing (void) const	{ return m_pOuter->missing != 0 ? m_pOuter->missing () : 0; }
