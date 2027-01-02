@@ -62,7 +62,29 @@ inline int RMLookBig (const TRMLook &L)	{ return L.bComposite || L.S.nWidth >= 1
 // The header: the app's name, the sections (the active one underlined; nActive < 0: none shown), the decoration, a cyan
 // line under it. Returns the y under it
 int RMLookHeader (const TRMLook &L, const char *const *pSections, int nSections, int nActive);
-// The footer: pairs of key and what it does (pKeys: "ENTER", "start", ..., 0), pRight at the right (the video mode)
+// A pad's controls as icons, by their place (rmpadicons.h)
+enum TRMPadIcon { RMPadIconNorth, RMPadIconEast, RMPadIconSouth, RMPadIconWest, RMPadIconUp, RMPadIconRight, RMPadIconDown, RMPadIconLeft,
+		  RMPadIconUpDown, RMPadIconLeftRight, RMPadIconDPad, RMPadIconSelect, RMPadIconHome, RMPadIconStart, RMPadIconSelectStart,
+		  RMPadIconLB, RMPadIconRB, RMPadIconLT, RMPadIconRT, RMPadIconBumpers, RMPadIconTriggers, RMPadIcons };
+// Rows of keys (footers, menus): pairs of a key and what it does, 0 at the end. The pad's icon goes after a key the menus take from a
+// pad (ENTER, ESC, "< >", "LEFT RIGHT", "UP DOWN", "CTRL < >", F12); one with another button has its mark where the icon goes, text after
+// it or not ("D" RMLOOK_NORTH; "F10" RMLOOK_HOME "HELD"); one a pad doesn't press there, RMLOOK_NO_PAD. Too wide for wMax (> 0): without icons
+#define RMLOOK_NORTH	"\x01"
+#define RMLOOK_WEST	"\x02"
+#define RMLOOK_NO_PAD	"\x03"
+#define RMLOOK_HOME	"\x04"
+#define RMLOOK_SELECT_START "\x05"
+int RMLookKey (const TRMLook &L, int x, int yMiddle, const TRMFont &rFont, const char *pKey, uint32_t nPaper);	// one key; its width
+int RMLookKeyWidth (const TRMLook &L, const TRMFont &rFont, const char *pKey);
+int RMLookKeysWidth (const TRMLook &L, const TRMFont &rFont, const char *const *pKeys, int nGap, bool bIcons = true);
+void RMLookKeys (const TRMLook &L, int x, int yMiddle, const TRMFont &rFont, const char *const *pKeys, int nGap, uint32_t nPaper, int wMax = 0);
+// A line with a key in it ("ENTER again: reset the game", "D" RMLOOK_NORTH " again: delete"): ENTER, ESC and the arrows, in capitals, at the
+// line's start or after two spaces or , : . ? and a space, get their icon; plain text where the icons don't fit in wMax (-1: no limit).
+// Its width
+int RMLookPrompt (const TRMLook &L, int x, int y, const char *pText, const TRMFont &rFont, uint32_t nInk, uint32_t nPaper, int wMax = -1);
+int RMLookPromptWidth (const TRMLook &L, const char *pText, const TRMFont &rFont);
+// The footer: pairs of key and what it does (pKeys: "ENTER", "start", ..., 0), pRight at the right (the video mode); too wide: closer
+// together, then without pRight, then without the last pairs
 void RMLookFooter (const TRMLook &L, const char *const *pKeys, const char *pRight);
 // The status line over the footer: the selection in full at the left, a note at the right
 int RMLookStatusH (const TRMLook &L);
@@ -101,7 +123,8 @@ void RMLookKeepOver (const TRMSurface &rFrame, int nRowsEach, bool bOverscan, co
 		     const char *pMode, const char *pOld, int nSeconds, int nTotal);
 
 // CONTROLS: pages of keys and what they do, the page's name among them across the top, in bigger letters on HDMI (720p
-// the title font, 1080p 24 x 12 twice); the whole frame. pKeys: the footer's pairs
+// the title font, 1080p 24 x 12 twice); the whole frame. pKeys: the footer's pairs. On a page named PADS a control's name (South, LB,
+// D-pad, Select...) is its icon
 struct TRMLookControl { const char *pKey, *pDoes; };		// a page ends with {0, 0}
 struct TRMLookControlPage { const char *pName; const TRMLookControl *pRows; };
 void RMLookControls (const TRMLook &L, const TRMLookControlPage *pPages, int nPages, int nPage, const char *const *pKeys);

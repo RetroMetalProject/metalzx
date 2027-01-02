@@ -1,4 +1,4 @@
-MetalZX 0.5.0.2 beta, build 3c67d027: our changes to code that is other people's (GPLv3 section 5(a))
+MetalZX 0.5.2 beta, build d87e51d5: our changes to code that is other people's (GPLv3 section 5(a))
 
 apps/metalzx/third_party/espectrum/
   Víctor Iborra's ESPectrum v1.4.15 (2a2c335), copied on 2026-11-24 and changed since, each change marked RASPMETAL

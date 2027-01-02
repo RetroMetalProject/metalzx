@@ -8,6 +8,7 @@
 // reads the input and runs the link meanwhile. Its frame is ESP32Lib's VGA buffer, copied each frame as 32-bit pixels (rgb32):
 // ESPectrum's CRT geometry, 352 x 272, the whole border (on PAL composite and on HDMI; VIDEO CROP
 // 240 by default on HDMI); on composite's 60 Hz standards its VGA one, 320 x 240, in the middle of the 272 rows.
+#include <stdio.h>
 #include <string.h>
 #include <strings.h>
 #include <stdlib.h>
@@ -351,7 +352,52 @@ static int screen_width (void)		{ return pi_video_mode () == 2 ? 352 : 320; }	//
 static const char *palette_label (int palette)	{ (void) palette; return "ZX"; }
 static uint32_t color_rgb (uint8_t v, int palette)	{ (void) v; (void) palette; return 0; }
 static cvbsfb_yuv_t color (uint8_t v, int palette)	{ (void) v; (void) palette; return (cvbsfb_yuv_t) {0, 0, 0}; }
-static int menu_caps (void)		{ return 0; }
+
+/* ---------------------------------------------------------------- save states */
+
+// ESPectrum's own snapshot, by a file of ours (it writes and reads by a name), and what it leaves out before it. Taken on its stack
+// at a frame's end, so the machine runs a frame more first
+#define STATE_FILE	"SPECTRUM/state.tmp"
+
+static bool StateRun (bool bWrite, uint8_t *pExtra)
+{
+	if (!s_bStarted) return false;
+	pi_state_request ("/" STATE_FILE, bWrite, pExtra);
+	for (int i = 0; i < 20 && pi_state_done () == 1; i++)
+	{
+		s_bInZx = true;
+		cothread_switch (&s_PlatformCo, &s_ZxCo);	// not frame (): the key that chose SAVE STATE isn't the machine's
+		s_bInZx = false;
+	}
+	if (pi_state_done () == 1)
+	{
+		pi_state_cancel ();
+		emu_state_why ("ESPectrum's own menu is open");
+		return false;
+	}
+	CopyPicture ();
+	return pi_state_done () == 0;
+}
+
+static int state_write (void)
+{
+	uint8_t Extra[PI_STATE_EXTRA];
+	memset (Extra, 0, sizeof Extra);
+	const bool bOK = StateRun (true, Extra) && emu_state_out (Extra, sizeof Extra) && emu_state_out_file (STATE_FILE);
+	remove (STATE_FILE);
+	return bOK ? 0 : -1;
+}
+
+static int state_read (size_t n)
+{
+	uint8_t Extra[PI_STATE_EXTRA];
+	const bool bOK =    n > sizeof Extra && emu_state_in (Extra, sizeof Extra) && memcmp (Extra, "ZXS1", 4) == 0
+			 && emu_state_in_file (STATE_FILE, n - sizeof Extra) && StateRun (false, Extra);
+	remove (STATE_FILE);
+	return bOK ? 0 : -1;
+}
+
+static int menu_caps (void)		{ return s_bStarted && s_nLastMode == PI_START_RUN ? EMU_CAP_STATES : 0; }	// GAMES' only
 
 static void stat (char *out, size_t n)
 {
@@ -394,6 +440,8 @@ static emu_machine_t MakeMachine (void)
 	m.esc_own = true;				// Esc is ESPectrum's (its menus); F12 (or a pad's Home) our menu
 	m.fkeys_own = true;				// F1 to F11 ESPectrum's (F6 its ESP snapshots, F7 quick save, F11 reset)
 	m.menu_caps = menu_caps;
+	m.state_write = state_write;
+	m.state_read = state_read;
 	m.stat = stat;
 	return m;
 }

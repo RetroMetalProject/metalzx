@@ -15,3 +15,14 @@ $(FSWEB_H): $(wildcard $(RASPMETAL)/components/rmnetui/web/*) $(RASPMETAL)/tools
 	python3 $(RASPMETAL)/tools/web2c.py $(RASPMETAL)/components/rmnetui/web > $@.tmp && mv $@.tmp $@
 rmfileserver.o rmfileserver.d: $(FSWEB_H)	# .d too: Circle's rules make it first (-MG), which named a missing header bare
 endif
+
+# The boot splash (components/rmboot's rmsplash): its picture, art/splash.jpg (made by tools/splashart.py), as a header
+# made at build time, build/art/rmsplashjpg.h, for the apps with rmsplash.o
+ifneq ($(filter rmsplash.o,$(OBJS)),)
+RMSPLASH_H := $(RASPMETAL)/build/art/rmsplashjpg.h
+$(RMSPLASH_H): $(RASPMETAL)/components/rmboot/art/splash.jpg $(RASPMETAL)/tools/bin2c.py
+	@mkdir -p $(dir $@)
+	python3 $(RASPMETAL)/tools/bin2c.py $< rmsplashjpg > $@.tmp && mv $@.tmp $@
+rmsplashdraw.o rmsplashdraw.d: $(RMSPLASH_H)	# .d too: Circle's rules make it first (-MG), which named a missing header bare
+rmsplashdraw.o rmsplashdraw.d: EXTRAINCLUDE += -I$(RASPMETAL)/build/art
+endif

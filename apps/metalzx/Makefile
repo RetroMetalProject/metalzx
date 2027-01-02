@@ -24,10 +24,10 @@ ZXOBJS	= $(ZXSRCS:.cpp=.o) $(ZX)/src/miniz/miniz.o
 PIOBJS	= pi/zx_pi.o pi/vga_pi.o pi/ps2controller_pi.o pi/fabutils_pi.o pi/pwm_audio_pi.o pi/freertos_pi.o pi/espidf_pi.o \
 	  pi/nvs_pi.o pi/dirent_pi.o pi/joy_pi.o pi/zxkeyb_pi.o pi/audioin_pi.o
 MACHOBJS = machine/zx.o machine/zx_outer.o machine/zx_logo.o machine/cothread.o machine/cothread_switch.o
-EMUOBJS	= emu_kernel.o emu_screens.o emu_outer.o emu_card.o emu_files.o emu_credits.o
+EMUOBJS	= emu_kernel.o emu_screens.o emu_states.o emu_outer.o emu_card.o emu_files.o emu_credits.o
 
 OBJS	= main.o $(MACHOBJS) $(PIOBJS) $(ZXOBJS) \
-	  $(EMUOBJS) rmfan.o rmui.o rmlink.o rmsettings.o rmclock.o rmnet.o udpconnection.o rmnetui.o rmnetui_pi.o rmfileserver.o qrcodegen.o rmfiles.o rmapps.o rminput.o rmpadmap.o rmvideo.o \
+	  $(EMUOBJS) rmfan.o rmsplash.o rmsplashdraw.o rmui.o rmlink.o rmsettings.o rmclock.o rmnet.o udpconnection.o rmnetui.o rmnetui_pi.o rmfileserver.o qrcodegen.o rmfiles.o rmapps.o rminput.o rmpadmap.o rmvideo.o \
 	  rmsound.o usbdevicefactory.o usbgamepadxboxone.o \
 	  rminputui.o rminputui_pi.o rmlook.o rmlookvideo.o rmbrowse.o rmimage.o rmimagedevice.o fm.o fmscreen.o fmkeys.o fmhost.o
 

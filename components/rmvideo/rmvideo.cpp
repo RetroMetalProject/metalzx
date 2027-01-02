@@ -1991,6 +1991,16 @@ CRMFrameBuffer::~CRMFrameBuffer (void)
 	}
 }
 
+void CRMFrameBuffer::Forget (void)
+{
+	if (s_pLive != 0)
+	{
+		CRMVideo::RestorePlane ();
+		s_nFirmwareList = 0;
+		s_pLive = 0;
+	}
+}
+
 boolean CRMFrameBuffer::Initialize (void)
 {
 	if (m_nDepth != 32 || m_nWidth == 0 || m_nHeight == 0 || m_pBlock != 0)

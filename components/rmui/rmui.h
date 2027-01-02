@@ -34,6 +34,12 @@ struct TRMSurface
 // U+2194, a swap ("1" RMUI_SWAP "2"), in slot 0x7F of every rmui font (tools/psf2c.py --glyph).
 // A literal of its own, so a hex digit after it is not read into the escape
 #define RMUI_SWAP		"\x7f"
+// The cursor keys' arrows, U+2190 to U+2193, in slots file names hardly ever have (code page 850's pound, O with stroke, multiplication,
+// florin): every rmui font but fixed5x7
+#define RMUI_LEFT		"\x9c"
+#define RMUI_UP			"\x9d"
+#define RMUI_RIGHT		"\x9e"
+#define RMUI_DOWN		"\x9f"
 
 #define RMUI_RGB(r, g, b)	(0xFF000000U | (uint32_t) (r) << 16 | (uint32_t) (g) << 8 | (uint32_t) (b))
 

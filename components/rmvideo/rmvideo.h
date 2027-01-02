@@ -90,6 +90,9 @@ public:
 	// the last call (bAlways: in any case)
 	void Refresh (boolean bAlways);
 	static CRMFrameBuffer *GetLive (void)	{ return s_pLive; }
+	// the splash's let go (rmsplash), for a kernel that shows its frames by lists of its own (emu_platform): the firmware's
+	// list on the display again and read anew by the next SetPlane32, and nothing for ShowAsDrawn to show
+	static void Forget (void);
 
 private:
 	void Show (unsigned nPage);		// the page written back (or stretched to the display) and flipped to

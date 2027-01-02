@@ -1142,12 +1142,12 @@ static void DrawMain (const TRMLook &L, int y0, const TRMInputModel &M, TRMInput
 			RMInputRows (M, Kinds, Indexes, RowsMax);
 			switch (Kinds[pSt->nSel])
 			{
-			case RMInputRowPlayer:	pRight = Ln.pDevice != 0 ? "< > move, ENTER test" : "no pad here";	break;
+			case RMInputRowPlayer:	pRight = Ln.pDevice != 0 ? RMUI_LEFT " " RMUI_RIGHT " move, ENTER test" : "no pad here";	break;
 			case RMInputRowAssign:	pRight = "ENTER: assign the pads";				break;
 			case RMInputRowKeyboard:	pRight = "ENTER: test it";					break;
 			case RMInputRowMouse:	pRight = "ENTER: test it";					break;
-			case RMInputRowLayout:	pRight = "< > change";						break;
-			case RMInputRowApp:	pRight = Ln.bChange ? "< > change" : "";			break;
+			case RMInputRowLayout:	pRight = RMUI_LEFT " " RMUI_RIGHT " change";						break;
+			case RMInputRowApp:	pRight = Ln.bChange ? RMUI_LEFT " " RMUI_RIGHT " change" : "";			break;
 			}
 		}
 		y += row;
@@ -1183,7 +1183,7 @@ static void DrawAssign (const TRMLook &L, int y0, const TRMInputModel &M)
 	snprintf (Prompt, sizeof Prompt, L.bComposite ? "PLAYER %d: PRESS A" : "PRESS A ON PLAYER %d'S PAD", M.nAssigning + 1);
 	RMTextScaled (S, x0, y, Prompt, *L.pTitle, k, UiPlayer[M.nAssigning & 3], RMLookBack);
 	y += L.pTitle->nHeight * k + C (L, 4, 16);
-	RMText (S, x0, y, "Each pad takes the next player. Esc to finish.", T, RMLookText, RMLookBack, x1 - x0);
+	RMLookPrompt (L, x0, y, "Each pad takes the next player. ESC" RMLOOK_NO_PAD " to finish.", T, RMLookText, RMLookBack, x1 - x0);
 	RMLookStatusLine (L, "ASSIGN", "the players saved at the end");
 }
 
@@ -1334,10 +1334,10 @@ static void DrawRemapList (const TRMLook &L, int y0, const TRMInputModel &M, con
 	DeviceText (D, Dev, sizeof Dev);
 	if (L.bComposite) snprintf (Left, sizeof Left, "PLAYER %d: %s", nPlayer + 1, D.pName != 0 ? D.pName : "no pad");
 	else snprintf (Left, sizeof Left, "PLAYER %d: %s", nPlayer + 1, Dev);
-	if (St.bAskDiscard) RMLookStatusLine (L, Left, "ESC again: discard the changes", RMLookFolder);
+	if (St.bAskDiscard) RMLookStatusLine (L, Left, "ESC" RMLOOK_NO_PAD " again: discard the changes", RMLookFolder);
 	else if (M.nWaiting >= 0) RMLookStatusLine (L, Left, "press the pad's control for it", RMLookFolder);
-	else if (St.nRemapSel == RMInControls) RMLookStatusLine (L, Left, "ENTER: save for this pad");
-	else RMLookStatusLine (L, Left, "ENTER change, DEL none");
+	else if (St.nRemapSel == RMInControls) RMLookStatusLine (L, Left, "ENTER" RMLOOK_NO_PAD ": save for this pad");
+	else RMLookStatusLine (L, Left, "ENTER" RMLOOK_NO_PAD " change, DEL none");
 }
 
 void RMInputDraw (const TRMLook &L, int y, const TRMInputModel &M, TRMInputState *pSt)
@@ -1367,13 +1367,13 @@ const char *const *RMInputFooter (const TRMInputModel &M, const TRMInputState &S
 {
 	static const char *const Main[] = {"ENTER", "test", "< >", "change", "CTRL < >", "section", "ESC", "launcher", 0};
 	static const char *const MainAlone[] = {"ENTER", "test", "< >", "change", "CTRL < >", "section", 0};
-	static const char *const Assign[] = {"A", "on the pad asked for", "ESC", "end", 0};
-	static const char *const PadTest[] = {"ESC", "back", "R", "remap", "SELECT + START HELD", "back", 0};
-	static const char *const PadTestCustom[] = {"ESC", "back", "R", "remap", "D", "defaults", "SELECT + START HELD", "back", 0};
-	static const char *const RemapChoose[] = {"G", "guided", "L", "list", "ESC", "cancel", 0};
-	static const char *const Remap[] = {"SPACE", "skip", "BKSP", "back", "ESC", "cancel", 0};
-	static const char *const RemapList[] = {"ENTER", "change", "DEL", "none", "ESC", "cancel", 0};
-	static const char *const RemapWait[] = {"ESC", "as it was", 0};
+	static const char *const Assign[] = {"A", "on the pad asked for", "ESC" RMLOOK_NO_PAD, "end", 0};
+	static const char *const PadTest[] = {"ESC" RMLOOK_NO_PAD, "back", "R", "remap", RMLOOK_SELECT_START "HELD", "back", 0};
+	static const char *const PadTestCustom[] = {"ESC" RMLOOK_NO_PAD, "back", "R", "remap", "D", "defaults", RMLOOK_SELECT_START "HELD", "back", 0};
+	static const char *const RemapChoose[] = {"G", "guided", "L", "list", "ESC" RMLOOK_NO_PAD, "cancel", 0};
+	static const char *const Remap[] = {"SPACE", "skip", "BKSP", "back", "ESC" RMLOOK_NO_PAD, "cancel", 0};
+	static const char *const RemapList[] = {"ENTER" RMLOOK_NO_PAD, "change", "DEL", "none", "ESC" RMLOOK_NO_PAD, "cancel", 0};
+	static const char *const RemapWait[] = {"ESC" RMLOOK_NO_PAD, "as it was", 0};
 	static const char *KeyTest[] = {"ESC HELD 2 S", "back", 0};
 	KeyTest[0] = M.pHeld != 0 ? M.pHeld : "ESC HELD 2 S";
 	static const char *const MouseTest[] = {"ESC", "back", 0};

@@ -35,6 +35,13 @@ enum { PI_START_RUN, PI_START_ALONE };
 void pi_game_request (const char *pPath, int nMode);
 bool pi_game_waiting (void);			// asked for and not taken yet: one of ESPectrum's menus is open
 
+// A save state, taken at the next frame's end as a game's start is: the emulator's own snapshot written to pPath or read
+// from it, pExtra (PI_STATE_EXTRA bytes) what it leaves out. pi_state_done: 0 done, 1 not yet (a menu of its own is open), -1 it failed
+#define PI_STATE_EXTRA	64
+void pi_state_request (const char *pPath, bool bWrite, uint8_t *pExtra);
+int pi_state_done (void);
+void pi_state_cancel (void);
+
 // ---- keyboard (pi/ps2controller_pi.cpp)
 void pi_ps2_start (void);			// fabgl's PS2Controller::begin
 void pi_ps2_poll (void);			// the kernel, before each frame: the platform's keys -> scancodes

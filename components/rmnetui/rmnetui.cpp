@@ -459,7 +459,7 @@ static void DrawFiles (const TRMNetLayout &L,
 	}
 	else
 	{
-		RMText (S, 3 * F.nWidth, y, "PIN off: ENTER to turn it on.", F, RMLookDim, RMLookBack);
+		RMLookPrompt (L.Look, 3 * F.nWidth, y, "PIN off: ENTER to turn it on.", F, RMLookDim, RMLookBack);
 		y += F.nHeight + 2 * L.nPadY;
 	}
 	y += TextWrapped (S, F, 3 * F.nWidth, y, xText, M.pPin != 0 ? "The browser asks for the PIN once."
@@ -496,6 +496,7 @@ TRMNetLayout RMNetLayout (const TRMLook &L)
 	N.nRow = F.nHeight + 2 * N.nRowPad;
 	N.nTop = L.nHead + RMLookC (L, 1, 2);
 	N.nBottom = L.S.nHeight - L.nFoot;
+	N.Look = L;
 	return N;
 }
 
@@ -527,7 +528,7 @@ const char *const *RMNetFooter (const TRMNetModel &M, bool bLaunched)
 {
 	static const char *const Files[] = {"ESC", "stop the file server", "ENTER", "PIN on or off", 0};
 	static const char *const Zone[] = {"UP DOWN", "choose", "ENTER", "set", "ESC", "back", 0};
-	static const char *const Join[] = {"UP DOWN", "choose", "ENTER", "this one", "R", "look again", "ESC", "back", 0};
+	static const char *const Join[] = {"UP DOWN", "choose", "ENTER", "this one", "R" RMLOOK_NORTH, "look again", "ESC", "back", 0};
 	static const char *const Forget[] = {"UP DOWN", "choose", "ENTER", "forget it", "ESC", "back", 0};
 	static const char *const Text[] = {"ENTER", "done", "BKSP", "delete", "F2", "show or hide", "ESC", "back", 0};
 	static const char *const Main[] = {"< >", "action", "ENTER", "do it", "CTRL < >", "section", "ESC", "launcher", 0};

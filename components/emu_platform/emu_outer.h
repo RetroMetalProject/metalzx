@@ -57,6 +57,9 @@ typedef struct emu_outer
 	   screens.txt start with (NULL: nothing) */
 	const char		*state_ext;
 	const char		*file_prefix;
+	const char		*state_id;		/* RaspMetal: this emulator's name in its states' files
+							   (.rmpsaves/<game>.<state_id>-001.rms), for a machine with state_write
+							   ("metalness"; lower case, never changed); NULL: none */
 } emu_outer_t;
 
 #ifdef __cplusplus
@@ -203,6 +206,7 @@ private:
 	const emu_notice_t	*m_pMissing = 0;		// emu_outer_t's missing, as last asked
 };
 
+const emu_outer_t *EmuOuterDescription (void);				// the one the last CEmuOuter was made with, or 0
 TRMBrowseCard EmuOuterCard (void);					// the card EmuOuterSetCard set
 
 #endif

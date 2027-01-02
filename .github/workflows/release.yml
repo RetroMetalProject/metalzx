@@ -70,8 +70,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           {
-            echo "MetalZX 0.5.0.2 beta (build 3c67d027), built by GitHub Actions from this tag with ./build.sh and release.py."
+            cat NEWS.md
+            echo
+            echo "MetalZX 0.5.2 beta (build d87e51d5), built by GitHub Actions from this tag with ./build.sh and release.py."
             echo
             echo "One zip for the Raspberry Pi 3, 4 and 5, as the catalog offers it. SHA256SUMS lists its SHA-256."
           } > ../notes.md
-          gh release create "$GITHUB_REF_NAME" out/release/* --title "MetalZX 0.5.0.2 beta (build 3c67d027)" --notes-file ../notes.md
+          gh release create "$GITHUB_REF_NAME" out/release/* --title "MetalZX 0.5.2 beta (build d87e51d5)" --notes-file ../notes.md

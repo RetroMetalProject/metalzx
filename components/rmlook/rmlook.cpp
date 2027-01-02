@@ -4,12 +4,14 @@
 // rmlook: see rmlook.h. Moved from apps/metalnext/nxui.cpp: MetalNext's screens draw the same pixels
 // through it (its PC drafts compared before and after).
 #include "rmlook.h"
+#include "rmpadicons.h"
 
 #if defined (__aarch64__)
 #include <arm_neon.h>
 #endif
 
 #include <algorithm>
+#include <ctype.h>
 #include <stdio.h>
 #include <string.h>
 #include <string>
@@ -220,6 +222,108 @@ int RMLookHeader (const TRMLook &L, const char *const *pSections, int nSections,
 	return h + C (L, 1, 2);
 }
 
+// ---- rows of keys with the pad's icons
+static int IconSize (const TRMLook &L)		// beside the small letters
+{
+	return L.bComposite ? (L.Full.nHeight >= 480 ? 1 : 0) : L.S.nWidth >= 1920 ? 3 : 2;
+}
+
+// A key in parts: its text, its icon (or -1), what comes after the icon ("F10", HOME, "HELD")
+struct TKeyParts { std::string Key, After; int nIcon; };
+static TKeyParts KeyParts (const char *pKey)
+{
+	static const struct { const char *pKey; int nIcon; const char *pShown; } Known[] = {	// pShown: the cursor keys as arrows
+		{"ENTER", RMPadIconSouth, 0}, {"ESC", RMPadIconEast, 0}, {"< >", RMPadIconLeftRight, RMUI_LEFT RMUI_RIGHT},
+		{"LEFT RIGHT", RMPadIconLeftRight, RMUI_LEFT RMUI_RIGHT}, {"UP DOWN", RMPadIconUpDown, RMUI_UP RMUI_DOWN},
+		{"CTRL < >", RMPadIconBumpers, "CTRL " RMUI_LEFT RMUI_RIGHT}, {"F12", RMPadIconHome, 0}, {"F12, ESC", RMPadIconHome, 0}};
+	static const int Marks[] = {RMPadIconNorth, RMPadIconWest, -1, RMPadIconHome, RMPadIconSelectStart};	// RMLOOK_NORTH...: 1, 2...
+	const std::string Key = pKey;
+	for (size_t i = 0; i < Key.size (); i++)
+	{
+		const unsigned c = (unsigned char) Key[i];
+		if (c >= 1 && c <= sizeof Marks / sizeof Marks[0]) return {Key.substr (0, i), Key.substr (i + 1), Marks[c - 1]};
+	}
+	for (const auto &r : Known) if (Key == r.pKey) return {r.pShown != 0 ? r.pShown : Key, "", r.nIcon};
+	return {Key, "", -1};
+}
+
+// A key drawn from x (nPaper), or only measured (pS 0): its width, the space after it with it
+static int DrawKey (const TRMLook &L, const TRMSurface *pS, int x, int yMiddle, const TRMFont &T, const char *pKey, uint32_t nPaper, bool bIcons)
+{
+	const TKeyParts K = KeyParts (pKey);
+	const int x0 = x, ty = yMiddle - T.nHeight / 2;
+	auto Put = [&] (const std::string &rText)
+	{
+		if (rText.empty ()) return;
+		if (pS != 0) RMText (*pS, x, ty, rText.c_str (), T, RMLookCyan, nPaper);
+		x += RMTextWidth (rText.c_str (), T) + T.nWidth;
+	};
+	const size_t nPair = K.Key.find (RMUI_LEFT RMUI_RIGHT);		// half a character between them: together they read as one arrow
+	if (nPair != std::string::npos)
+	{
+		Put (K.Key.substr (0, nPair + 1));
+		x -= T.nWidth / 2;
+		Put (K.Key.substr (nPair + 1));
+	}
+	else Put (K.Key);
+	if (bIcons && K.nIcon >= 0)
+	{
+		int w, h;
+		PadIconSize (K.nIcon, IconSize (L), &w, &h);
+		if (pS != 0) PadIcon (*pS, x, yMiddle - h / 2, K.nIcon, IconSize (L), RMLookCyan, RMLookTabText);
+		x += w + T.nWidth;
+	}
+	Put (K.After);
+	return x - x0;
+}
+
+int RMLookKey (const TRMLook &L, int x, int yMiddle, const TRMFont &T, const char *pKey, uint32_t nPaper)
+{
+	return DrawKey (L, &L.S, x, yMiddle, T, pKey, nPaper, true) - T.nWidth;
+}
+
+int RMLookKeyWidth (const TRMLook &L, const TRMFont &T, const char *pKey)
+{
+	return DrawKey (L, 0, 0, 0, T, pKey, 0, true) - T.nWidth;
+}
+
+static int KeysWidth (const TRMLook &L, const TRMFont &T, const char *const *pKeys, int nPairs, int nGap, bool bIcons)	// the first nPairs
+{
+	int x = 0;
+	for (int i = 0; i < nPairs; i++)
+	{
+		x += DrawKey (L, 0, 0, 0, T, pKeys[2 * i], 0, bIcons) + RMTextWidth (pKeys[2 * i + 1], T) + (i + 1 < nPairs ? nGap : 0);
+	}
+	return x;
+}
+
+static int Pairs (const char *const *pKeys)
+{
+	int n = 0;
+	while (pKeys != 0 && pKeys[2 * n] != 0) n++;
+	return n;
+}
+
+static void DrawKeys (const TRMLook &L, int x, int yMiddle, const TRMFont &T, const char *const *pKeys, int nPairs, int nGap, uint32_t nPaper, bool bIcons)
+{
+	for (int i = 0; i < nPairs; i++)
+	{
+		x += DrawKey (L, &L.S, x, yMiddle, T, pKeys[2 * i], nPaper, bIcons);
+		x += RMText (L.S, x, yMiddle - T.nHeight / 2, pKeys[2 * i + 1], T, RMLookTabText, nPaper) + nGap;
+	}
+}
+
+int RMLookKeysWidth (const TRMLook &L, const TRMFont &T, const char *const *pKeys, int nGap, bool bIcons)
+{
+	return KeysWidth (L, T, pKeys, Pairs (pKeys), nGap, bIcons);
+}
+
+void RMLookKeys (const TRMLook &L, int x, int yMiddle, const TRMFont &T, const char *const *pKeys, int nGap, uint32_t nPaper, int wMax)
+{
+	const int n = Pairs (pKeys);
+	DrawKeys (L, x, yMiddle, T, pKeys, n, nGap, nPaper, wMax <= 0 || KeysWidth (L, T, pKeys, n, nGap, true) <= wMax);
+}
+
 void RMLookFooter (const TRMLook &L, const char *const *pKeys, const char *pRight)
 {
 	const TRMSurface &S = L.S;
@@ -227,13 +331,93 @@ void RMLookFooter (const TRMLook &L, const char *const *pKeys, const char *pRigh
 	const int h = L.nFoot, y = S.nHeight - h, ty = y + (h - T.nHeight) / 2;
 	RMFill (S, 0, y, S.nWidth, h, RMLookFoot);
 	if (!L.bComposite) RMFill (S, 0, y, S.nWidth, 1, RMLookEdge);
-	int x = L.nPad;
-	for (int i = 0; pKeys[i] != 0; i += 2)
+	// every key with its icon: closer together if they need it, then without the text at the right, then the last keys left out
+	// (the caller's least needed)
+	const int w = S.nWidth - 2 * L.nPad, wWide = C (L, 16, 28), wNarrow = C (L, 8, 16);
+	const int wRight = pRight != 0 && pRight[0] != '\0' ? RMTextWidth (pRight, T) + 2 * T.nWidth : 0;
+	int n = Pairs (pKeys);
+	const bool bRight = KeysWidth (L, T, pKeys, n, wNarrow, true) <= w - wRight;
+	while (n > 1 && KeysWidth (L, T, pKeys, n, wNarrow, true) > w) n--;
+	const int nGap = n < 2 ? wWide : std::min (wWide, (w - (bRight ? wRight : 0) - KeysWidth (L, T, pKeys, n, 0, true)) / (n - 1));
+	DrawKeys (L, L.nPad, y + h / 2, T, pKeys, n, nGap, RMLookFoot, true);
+	if (bRight) RMTextRight (S, S.nWidth - L.nPad, ty, pRight != 0 ? pRight : "", T, RMLookTabText, RMLookFoot);
+}
+
+// ---- a line with keys in it: pieces of text and the icons between them
+struct TPromptPiece { std::string Text; int nIcon; };		// the text, then its icon (or -1)
+static std::vector<TPromptPiece> PromptPieces (const char *pText, bool *pbIcons)
+{
+	static const struct { const char *pKey; int nIcon; } Keys[] = {{"ENTER", RMPadIconSouth}, {"ESC", RMPadIconEast},
+								      {RMUI_LEFT " " RMUI_RIGHT, RMPadIconLeftRight}};
+	static const int Marks[] = {RMPadIconNorth, RMPadIconWest, -1, RMPadIconHome, RMPadIconSelectStart};	// RMLOOK_NORTH...: 1, 2...
+	std::vector<TPromptPiece> Out;
+	std::string Text;
+	*pbIcons = false;
+	for (const char *p = pText; *p != '\0'; )
 	{
-		x += RMText (S, x, ty, pKeys[i], T, RMLookCyan, RMLookFoot) + T.nWidth;
-		x += RMText (S, x, ty, pKeys[i + 1], T, RMLookTabText, RMLookFoot) + C (L, 16, 28);
+		int nIcon = -1;
+		size_t n = 0;
+		const unsigned c = (unsigned char) *p;
+		if (c >= 1 && c <= sizeof Marks / sizeof Marks[0]) nIcon = Marks[c - 1], n = 1;
+		else if (p == pText || (p[-1] == ' ' && p - pText >= 2 && strchr (" ,:.?", p[-2]) != 0))
+		{
+			for (const auto &r : Keys)
+			{
+				const size_t l = strlen (r.pKey);
+				if (strncmp (p, r.pKey, l) == 0 && (p[l] == ' ' || p[l] == ':')) { nIcon = r.nIcon, n = l; break; }
+			}
+			Text.append (p, n);
+		}
+		if (n == 0) { Text += *p++; continue; }
+		p += n;
+		if (nIcon < 0) continue;
+		Out.push_back ({Text, nIcon}), Text.clear (), *pbIcons = true;
+		while (*p == ' ') p++;			// the icon's own gap
+		if (*p == ':') p++;			// "ENTER: switch": the icon parts them
+		while (*p == ' ') p++;
 	}
-	RMTextRight (S, S.nWidth - L.nPad, ty, pRight != 0 ? pRight : "", T, RMLookTabText, RMLookFoot);
+	Out.push_back ({Text, -1});
+	return Out;
+}
+
+int RMLookPromptWidth (const TRMLook &L, const char *pText, const TRMFont &T)
+{
+	bool bIcons;
+	int x = 0;
+	for (const TPromptPiece &P : PromptPieces (pText, &bIcons))
+	{
+		x += RMTextWidth (P.Text.c_str (), T);
+		if (P.nIcon < 0) continue;
+		int w, h;
+		PadIconSize (P.nIcon, IconSize (L), &w, &h);
+		x += w + 2 * T.nWidth;
+	}
+	return x;
+}
+
+int RMLookPrompt (const TRMLook &L, int x, int y, const char *pText, const TRMFont &T, uint32_t nInk, uint32_t nPaper, int wMax)
+{
+	bool bIcons;
+	const std::vector<TPromptPiece> Pieces = PromptPieces (pText, &bIcons);
+	if (bIcons && wMax >= 0 && RMLookPromptWidth (L, pText, T) > wMax)		// no room: the text alone, without the marks
+	{
+		std::string Plain;
+		for (const char *p = pText; *p != '\0'; p++) if ((unsigned char) *p > 5) Plain += *p;
+		return RMText (L.S, x, y, Plain.c_str (), T, nInk, nPaper, wMax);
+	}
+	if (!bIcons) return RMText (L.S, x, y, Pieces[0].Text.c_str (), T, nInk, nPaper, wMax);
+	const bool bSel = nPaper == RMLookCyan;		// on the selection: in its ink, pressed solid and the rest hollow
+	const int x0 = x;
+	for (const TPromptPiece &P : Pieces)
+	{
+		x += RMText (L.S, x, y, P.Text.c_str (), T, nInk, nPaper);
+		if (P.nIcon < 0) continue;
+		int w, h;
+		PadIconSize (P.nIcon, IconSize (L), &w, &h);
+		PadIcon (L.S, x + T.nWidth, y + T.nHeight / 2 - h / 2, P.nIcon, IconSize (L), bSel ? nInk : RMLookCyan, bSel ? nInk : RMLookTabText);
+		x += w + 2 * T.nWidth;
+	}
+	return x - x0;
 }
 
 int RMLookStatusH (const TRMLook &L)	{ return L.nRow + C (L, 2, 6); }
@@ -244,9 +428,9 @@ void RMLookStatusLine (const TRMLook &L, const char *pLeft, const char *pRight, 
 	const TRMFont &T = *L.pText;
 	const int h = RMLookStatusH (L), y = S.nHeight - L.nFoot - h, ty = y + (h - T.nHeight) / 2;
 	RMFill (S, 0, y, S.nWidth, h, RMLookBand);
-	const int wr = RMTextWidth (pRight, T);
-	RMText (S, L.nPad, ty, pLeft, T, RMLookText, RMLookBand, S.nWidth - 3 * L.nPad - wr);
-	RMTextRight (S, S.nWidth - L.nPad, ty, pRight, T, nRightInk, RMLookBand);
+	const int wr = std::min (RMLookPromptWidth (L, pRight, T), S.nWidth - 2 * L.nPad);
+	RMLookPrompt (L, L.nPad, ty, pLeft, T, RMLookText, RMLookBand, std::max (0, S.nWidth - 3 * L.nPad - wr));
+	RMLookPrompt (L, S.nWidth - L.nPad - wr, ty, pRight, T, nRightInk, RMLookBand, wr);
 }
 
 void RMLookBox (const TRMLook &L, int x, int y, int w, int h, int th, const char *pTitle, uint32_t nTitleInk,
@@ -278,8 +462,7 @@ void RMLookKeep (const TRMLook &L, const char *pMode, const char *pOld, int nSec
 	char Revert[96];
 	snprintf (Revert, sizeof Revert, "Reverting to %s in %d s", pOld, nSeconds);
 	static const char *const Keys[] = {"ENTER", "keep", "ESC", "revert", 0};
-	int kw = -gap;
-	for (int i = 0; Keys[i] != 0; i += 2) kw += RMTextWidth (Keys[i], T) + T.nWidth + RMTextWidth (Keys[i + 1], T) + gap;
+	const int kw = RMLookKeysWidth (L, T, Keys, gap);
 	const int k = RMLookBig (L), bigh = L.pTitle->nHeight * k, bigw = RMTextWidth (pMode, *L.pTitle) * k;
 	int w = std::max (std::max (bigw, RMTextWidth (Revert, T)), kw) + 2 * m;
 	w = std::max (w, S.nWidth * 6 / 10);		// big, filling the screen
@@ -296,12 +479,7 @@ void RMLookKeep (const TRMLook &L, const char *pMode, const char *pOld, int nSec
 	ry += barh + m;
 	RMText (S, (S.nWidth - RMTextWidth (Revert, T)) / 2, ry, Revert, T, RMLookFolder, RMLookPanel);
 	ry += lh + C (L, 4, 14);
-	int kx = (S.nWidth - kw) / 2;
-	for (int i = 0; Keys[i] != 0; i += 2)
-	{
-		kx += RMText (S, kx, ry, Keys[i], T, RMLookCyan, RMLookPanel) + T.nWidth;
-		kx += RMText (S, kx, ry, Keys[i + 1], T, RMLookText, RMLookPanel) + gap;
-	}
+	RMLookKeys (L, (S.nWidth - kw) / 2, ry + T.nHeight / 2, T, Keys, gap, RMLookPanel);
 	if (pRect != 0)
 	{
 		pRect[0] = x - b, pRect[1] = y - b, pRect[2] = w + 2 * b, pRect[3] = h + 2 * b;
@@ -469,8 +647,10 @@ void RMLookMenu (const TRMLook &L, const char *pSecond, const TRMLookMenuRow *pR
 	const TRMSurface &S = L.S;
 	const TRMFont &T = *L.pText, &Sm = *L.pSmall;
 	const int row = L.nRow + C (L, 0, 4), b = C (L, 1, 3), th = L.nRow + C (L, 4, 16);
-	const int noteh = pNote != 0 ? row : 0, keyh = Sm.nHeight + C (L, 4, 16);
-	const int w = L.nMenuW + (L.bComposite && L.Full.nHeight >= 480 ? 160 : 0);
+	const int noteh = pNote != 0 ? row : 0, keyh = Sm.nHeight + C (L, 7, 16);	// the TV's: the pad's icons, 11 lines
+	const int keygap = C (L, 14, 24), keym = C (L, 8, 16);
+	const int w = std::min (S.nWidth - 2 * b, std::max (L.nMenuW + (L.bComposite && L.Full.nHeight >= 480 ? 160 : 0),
+							    RMLookKeysWidth (L, Sm, pKeys, keygap) + 2 * keym));
 	const int h = th + C (L, 1, 2) + C (L, 3, 8) + nRows * row + C (L, 3, 8) + noteh + keyh;
 	const int x = (S.nWidth - w) / 2, y0 = (S.nHeight - h) / 2;
 	RMLookBox (L, x, y0, w, h, th, L.pName != 0 ? L.pName : "", RMLookCyan, pSecond != 0 ? pSecond : "", RMLookDim);
@@ -492,26 +672,68 @@ void RMLookMenu (const TRMLook &L, const char *pSecond, const TRMLookMenuRow *pR
 	y += C (L, 3, 8);
 	if (pNote != 0)
 	{
-		RMText (S, x + C (L, 8, 20), y + (row - T.nHeight) / 2, pNote, T, RMLookFolder, RMLookPanel, w - C (L, 16, 40));
+		RMLookPrompt (L, x + C (L, 8, 20), y + (row - T.nHeight) / 2, pNote, T, RMLookFolder, RMLookPanel, w - C (L, 16, 40));
 		y += row;
 	}
-	int kx = x + C (L, 8, 16);
-	for (int i = 0; pKeys != 0 && pKeys[i] != 0; i += 2)
-	{
-		kx += RMText (S, kx, y + C (L, 1, 4), pKeys[i], Sm, RMLookCyan, RMLookPanel) + Sm.nWidth;
-		kx += RMText (S, kx, y + C (L, 1, 4), pKeys[i + 1], Sm, RMLookTabText, RMLookPanel) + C (L, 16, 24);
-	}
+	RMLookKeys (L, x + keym, y + C (L, 1, 4) + Sm.nHeight / 2, Sm, pKeys, keygap, RMLookPanel, w - 2 * keym);
 	if (pRect != 0)
 	{
 		pRect[0] = x - b, pRect[1] = y0 - b, pRect[2] = w + 2 * b, pRect[3] = h + 2 * b;
 	}
 }
 
-static int KeyWidth (const TRMLookControl *p, const TRMFont &T)	// the widest key of a page
+// A control's text in pieces: the pad's controls it names as icons, the rest as text ("D-pad, left stick": the icon, "left stick")
+struct TPiece { int nIcon; std::string Text; };
+static std::vector<TPiece> Pieces (const char *pKey, bool bPad)
 {
-	int w = 0;
-	for (; p->pKey != 0; p++) w = std::max (w, RMTextWidth (p->pKey, T));
-	return w;
+	static const struct { const char *pName; int nIcon; } Names[] = {		// the longer first
+		{"Select + Start", RMPadIconSelectStart}, {"LB, RB", RMPadIconBumpers}, {"LT, RT", RMPadIconTriggers}, {"D-pad", RMPadIconDPad},
+		{"North", RMPadIconNorth}, {"East", RMPadIconEast}, {"South", RMPadIconSouth}, {"West", RMPadIconWest},
+		{"Select", RMPadIconSelect}, {"Start", RMPadIconStart}, {"Home", RMPadIconHome},
+		{"LB", RMPadIconLB}, {"RB", RMPadIconRB}, {"LT", RMPadIconLT}, {"RT", RMPadIconRT}};
+	std::vector<TPiece> Out;
+	std::string Text;
+	if (!bPad && strncmp (pKey, "Arrows", 6) == 0)		// the keyboard's page: the cursor keys
+	{
+		Text = RMUI_LEFT " " RMUI_UP " " RMUI_DOWN " " RMUI_RIGHT;
+		pKey += 6;
+	}
+	bool bWord = true;			// at a word's start
+	for (const char *p = pKey; *p != '\0'; )
+	{
+		size_t n = 0;
+		for (const auto &r : Names)
+		{
+			const size_t l = strlen (r.pName);
+			if (!bPad || !bWord || strncmp (p, r.pName, l) != 0 || isalnum ((unsigned char) p[l])) continue;
+			if (!Text.empty ()) Out.push_back ({-1, Text}), Text.clear ();
+			Out.push_back ({r.nIcon, r.pName});
+			n = l;
+			break;
+		}
+		if (n != 0)
+		{
+			p += n;
+			while (*p == ',' || *p == ' ') p++;	// the icon parts them
+			continue;
+		}
+		bWord = !isalnum ((unsigned char) *p);
+		Text += *p++;
+	}
+	if (!Text.empty ()) Out.push_back ({-1, Text});
+	return Out;
+}
+
+static int PiecesWidth (const std::vector<TPiece> &rPieces, const TRMFont &B, int k, int nIcons)	// nIcons: their size, < 0 as text
+{
+	int x = 0;
+	for (const TPiece &r : rPieces)
+	{
+		int w = RMTextWidth (r.Text.c_str (), B) * k, h = 0;
+		if (r.nIcon >= 0 && nIcons >= 0) PadIconSize (r.nIcon, nIcons, &w, &h);
+		x += w + B.nWidth * k;
+	}
+	return x - (rPieces.empty () ? 0 : B.nWidth * k);
 }
 
 void RMLookControls (const TRMLook &L, const TRMLookControlPage *pPages, int nPages, int nPage, const char *const *pKeys)
@@ -537,22 +759,45 @@ void RMLookControls (const TRMLook &L, const TRMLookControlPage *pPages, int nPa
 	y += tabh + C (L, 3, 12);
 	const bool b1080 = !L.bComposite && S.nWidth >= 1920;
 	const TRMFont &B = L.bComposite ? T : b1080 ? terminusbold24x12 : terminusbold32x16;
-	const int k = b1080 ? 2 : 1, row = B.nHeight * k + C (L, 2, 10);
+	const int k = b1080 ? 2 : 1;
+	int row = B.nHeight * k + C (L, 2, 10);
 	const TRMLookControl *pRows = pPages[nPage].pRows;
-	const int xl = x + C (L, 8, 36), xd = xl + KeyWidth (pRows, B) * k + B.nWidth * k * 3;
-	for (int i = 0; pRows[i].pKey != 0; i++, y += row)
+	const int ky = y0 + h - (Sm.nHeight + C (L, 6, 16)) + C (L, 1, 4);
+	// the pad's controls as icons: their size beside these letters; on the TV 11 lines (22) where the rows leave them room
+	const bool bPad = strcmp (pPages[nPage].pName, "PADS") == 0;
+	int nRows = 0, wKey = 0, nIcons = !bPad ? -1 : L.bComposite ? IconSize (L) : b1080 ? 4 : 3;
+	while (pRows[nRows].pKey != 0) nRows++;
+	if (bPad && L.bComposite)
+	{
+		const int hIcon = 11 * (nIcons + 1), fit = nRows > 0 ? (ky - C (L, 2, 8) - y) / nRows : row;
+		if (fit > hIcon) row = std::max (row, std::min (fit, hIcon + 2));
+		else nIcons = -1;
+	}
+	std::vector<std::vector<TPiece>> Keys;
+	for (int i = 0; i < nRows; i++)
+	{
+		Keys.push_back (Pieces (pRows[i].pKey, nIcons >= 0));
+		wKey = std::max (wKey, PiecesWidth (Keys.back (), B, k, nIcons));
+	}
+	const int xl = x + C (L, 8, 36), xd = xl + wKey + B.nWidth * k * 3;
+	for (int i = 0; i < nRows; i++, y += row)
 	{
 		const int ry = y + (row - B.nHeight * k) / 2;
-		RMTextScaled (S, xl, ry, pRows[i].pKey, B, k, RMLookCyan, RMLookPanel);
+		int px = xl;
+		for (const TPiece &r : Keys[i])
+		{
+			int w1 = 0, h1 = 0;
+			if (r.nIcon >= 0)
+			{
+				PadIconSize (r.nIcon, nIcons, &w1, &h1);
+				PadIcon (S, px, y + (row - h1) / 2, r.nIcon, nIcons, RMLookCyan, RMLookTabText);
+			}
+			else w1 = RMTextScaled (S, px, ry, r.Text.c_str (), B, k, RMLookCyan, RMLookPanel);
+			px += w1 + B.nWidth * k;
+		}
 		RMTextScaled (S, xd, ry, pRows[i].pDoes, B, k, RMLookText, RMLookPanel);
 	}
-	int kx = x + C (L, 8, 16);
-	const int ky = y0 + h - (Sm.nHeight + C (L, 4, 16)) + C (L, 1, 4);
-	for (int i = 0; pKeys[i] != 0; i += 2)
-	{
-		kx += RMText (S, kx, ky, pKeys[i], Sm, RMLookCyan, RMLookPanel) + Sm.nWidth;
-		kx += RMText (S, kx, ky, pKeys[i + 1], Sm, RMLookTabText, RMLookPanel) + C (L, 16, 24);
-	}
+	RMLookKeys (L, x + C (L, 8, 16), ky + Sm.nHeight / 2, Sm, pKeys, C (L, 16, 24), RMLookPanel, w - 2 * C (L, 8, 16));
 }
 
 // A text broken at spaces into lines no wider than w at scale k (greedy)
@@ -723,10 +968,10 @@ void RMLookSettingsBody (const TRMLook &L, int y, const TRMLookSetting *pRows, i
 		RMText (S, x0 + C (L, 2, 4), ty, R.pLabel, T, sel ? RMLookSelText : RMLookText, Paper, xValue - x0 - 8);
 		char V[96];
 		snprintf (V, sizeof V, R.bChange ? "< %s >" : "%s", R.pValue != 0 ? R.pValue : "");
-		const int vEnd = xValue + RMText (S, xValue, ty, V, T, sel ? RMLookSelText : RMLookCyan, Paper, x1 - xValue);
-		if (R.pNote != 0 && vEnd + M.nWidth * 2 <= x1 - C (L, 2, 4) - RMTextWidth (R.pNote, M))	// the note where it fits
+		const int vEnd = xValue + RMLookPrompt (L, xValue, ty, V, T, sel ? RMLookSelText : RMLookCyan, Paper, x1 - xValue);
+		if (R.pNote != 0 && vEnd + M.nWidth * 2 <= x1 - C (L, 2, 4) - RMLookPromptWidth (L, R.pNote, M))	// the note where it fits
 		{
-			RMTextRight (S, x1 - C (L, 2, 4), my, R.pNote, M, sel ? RMLookSelText : RMLookDim, Paper);
+			RMLookPrompt (L, x1 - C (L, 2, 4) - RMLookPromptWidth (L, R.pNote, M), my, R.pNote, M, sel ? RMLookSelText : RMLookDim, Paper);
 		}
 		y += row;
 	}

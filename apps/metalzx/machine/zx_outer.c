@@ -31,4 +31,4 @@ const emu_outer_t zx_outer = {
 	 "Built on Circle (Rene Stange) and circle-stdlib (Stephan M\xFChlstrasser); ESPectrum (V\xED" "ctor Iborra, Eremus).",
 	 "Put your games in the SPECTRUM/ folder. Amstrad's ROMs by their permission. Not affiliated with Amstrad.", 0},
 	2, s_Controls,
-	"MetalZX", METALZX_VERSION, "https://github.com/RetroMetalProject/metalzx"};
+	"MetalZX", METALZX_VERSION, "https://github.com/RetroMetalProject/metalzx", 0, 0, 0, "metalzx"};

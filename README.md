@@ -8,7 +8,7 @@ the project's signed [catalog](https://github.com/RetroMetalProject/catalog). Yo
 Spectrum's ROMs come with it, by Amstrad's permission (Amstrad keeps their copyright); MetalZX is not affiliated with
 Amstrad.
 
-This is the source of MetalZX 0.5.0.2 beta (build `3c67d027`, shown in its ABOUT).
+This is the source of MetalZX 0.5.2 beta (build `d87e51d5`, shown in its ABOUT).
 
 MetalZX is free software under the GNU General Public License, version 3 or (at your option) any later version
 (`COPYING`). The parts that are other people's, and their licences, are listed in `LICENSES.md`; `NOTICE` dates our
@@ -40,7 +40,7 @@ for the Raspberry Pi 4 Model B and 400 and `kernel_2712.img` for the Raspberry P
 Pi 4's start code (Circle's `boot/armstub`). `release.py` packs them into `out/release/`, one zip for every model as
 the catalog offers it (MetalZX's folder on a RETROMETAL card, `APPS/metalzx/`), with `SHA256SUMS`.
 
-**Releases:** GitHub Actions builds each tag, `v<version>` (this one `v0.5.0.2-beta`), in these steps and publishes the
+**Releases:** GitHub Actions builds each tag, `v<version>` (this one `v0.5.2-beta`), in these steps and publishes the
 zip. Built with the same toolchain, in any folder without spaces in its path, the kernels are byte-identical to the
 release's.
 

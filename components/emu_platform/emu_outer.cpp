@@ -81,11 +81,11 @@ static void DrawFiles (const TRMLook &L, const TEmuUIFrame &F, const emu_outer_t
 	}
 	y += C (L, 6, 24);
 	static const char *const Keys[][2] = {
-		{"ENTER, A", "open File Commander"}, {"F10, HOME HELD", "back here"}, {"F1", "its keys, inside"}, {0, 0}};
-	const int kx = L.nPad + RMTextWidth ("F10, HOME HELD", T) + C (L, 12, 30);
+		{"ENTER", "open File Commander"}, {"F10" RMLOOK_HOME "HELD", "back here"}, {"F1", "its keys, inside"}, {0, 0}};
+	const int kx = L.nPad + RMLookKeyWidth (L, T, Keys[1][0]) + C (L, 12, 30);
 	for (int i = 0; Keys[i][0] != 0; i++, y += nLine)
 	{
-		RMText (S, L.nPad, y, Keys[i][0], T, RMLookCyan, RMLookBack);
+		RMLookKey (L, L.nPad, y + T.nHeight / 2, T, Keys[i][0], RMLookBack);
 		RMText (S, kx, y, Keys[i][1], T, RMLookText, RMLookBack, S.nWidth - kx - L.nPad);
 	}
 	if (F.pMessage != 0) RMLookStatusLine (L, "FILES", F.pMessage, RMLookFolder);
@@ -366,6 +366,10 @@ void EmuOuterSetCard (const TRMBrowseCard &rCard)		{ s_Card = rCard; }
 void EmuOuterSetFiles (void (*pRun) (const TEmuUIHost &rHost))	{ s_pFilesRun = pRun; }
 TRMBrowseCard EmuOuterCard (void)				{ return s_Card; }
 
+// the description of the machine's own screens, when they aren't emu_outer_ui's (MetalNext's: no outer in its emu_machine_t)
+static const emu_outer_t *s_pDescription;
+const emu_outer_t *EmuOuterDescription (void)	{ return s_pDescription; }
+
 CEmuOuter::CEmuOuter (const emu_outer_t *pOuter)
 :	m_pOuter (pOuter),
 	m_nSection (0),
@@ -374,10 +378,12 @@ CEmuOuter::CEmuOuter (const emu_outer_t *pOuter)
 	m_bRecalled (false),
 	m_pRelease (0)
 {
+	s_pDescription = pOuter;
 	for (int i = 0; i < pOuter->nlists; i++)
 	{
 		m_Lists.emplace_back (pOuter->lists[i].exts);
 		if (pOuter->state_ext != 0) m_Lists.back ().StateExt = pOuter->state_ext;	// RaspMetal
+		if (pOuter->state_id != 0) m_Lists.back ().StatesId = pOuter->state_id;		// RaspMetal
 	}
 #ifdef EMU_RMNET
 	// RaspMetal: the file server's page in the machine's name, title and decoration; PLAY ON THE PI for
@@ -690,7 +696,7 @@ void CEmuOuter::Draw (const TEmuUIFrame &rFrame)
 	{
 		const TEmuUISetting &R = F.pSettings[m_nSetSel];
 		V.bSetAsk = R.pAsk != 0;
-		V.pSetRight = R.pAsk != 0 ? R.pAsk : R.bChange ? "< > change" : "";
+		V.pSetRight = R.pAsk != 0 ? R.pAsk : R.bChange ? RMUI_LEFT " " RMUI_RIGHT " change" : "";
 	}
 	else
 	{

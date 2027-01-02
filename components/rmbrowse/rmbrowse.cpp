@@ -6,6 +6,7 @@
 #include "rmbrowse.h"
 
 #include <algorithm>
+#include <map>
 #include <ctype.h>
 #include <stdio.h>
 #include <string.h>
@@ -120,6 +121,20 @@ void CRMBrowseList::Read (const TRMBrowseCard &rCard, const CRMBrowseIgnore &rIg
 	Rows.clear ();
 	if (!Dir.empty ()) Rows.push_back ({"..", true, 0, 0, false});
 	std::vector<TRMBrowseRow> Dirs, Files;
+	std::map<std::string, int> States;		// a game's file (lower case) to its states in .rmpsaves
+	std::vector<TRMBrowseEntry> Saved;
+	if (!StatesId.empty () && rCard.List != 0 && rCard.List (RMBrowseJoin (Dir, ".rmpsaves"), Saved))
+	{
+		const std::string Id = "." + StatesId + "-";
+		for (const TRMBrowseEntry &rE : Saved)
+		{
+			std::string N = rE.Name;
+			std::transform (N.begin (), N.end (), N.begin (), ::tolower);
+			const size_t n = N.rfind (Id);
+			if (n == std::string::npos || N.size () < 4 || N.compare (N.size () - 4, 4, ".rms") != 0) continue;
+			if (N.compare (n + Id.size (), std::string::npos, "undo.rms") != 0) States[N.substr (0, n)]++;
+		}
+	}
 	for (const TRMBrowseEntry &rE : All)
 	{
 		if (rIgnore.Ignored (Dir, rE.Name)) continue;
@@ -138,6 +153,10 @@ void CRMBrowseList::Read (const TRMBrowseCard &rCard, const CRMBrowseIgnore &rIg
 				R.nSaves += strncasecmp (rO.Name.c_str () + Base.size (), StateExt.c_str (), 3) == 0;
 				R.bBattery |= strcasecmp (rO.Name.c_str () + Base.size (), ".sav") == 0;
 			}
+			std::string Lower = rE.Name;
+			std::transform (Lower.begin (), Lower.end (), Lower.begin (), ::tolower);
+			const auto Mine = States.find (Lower);
+			if (Mine != States.end ()) R.nSaves += Mine->second;
 			Files.push_back (R);
 		}
 	}

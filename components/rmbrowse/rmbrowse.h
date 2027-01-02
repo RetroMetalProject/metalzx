@@ -62,7 +62,7 @@ struct TRMBrowseRow
 	std::string		Name;		// ".." for the folder above
 	bool			bDir;
 	unsigned long long	nBytes;
-	int			nSaves;		// its states beside it
+	int			nSaves;		// its states beside it, and in .rmpsaves (StatesId)
 	bool			bBattery;	// its <name>.sav beside it
 };
 
@@ -84,6 +84,7 @@ public:
 	int			nSel = 0, nTop = 0;
 	bool			bRead = false;
 	bool			bReadable = true;		// the last Read could list the folder
+	std::string		StatesId;			// also those in .rmpsaves/: <name>.<StatesId>-*.rms, UNDO LOAD's not
 	std::string		StateExt = ".st";		// its states' extension without the slot (METALDRIVE's ".ds")
 
 private:

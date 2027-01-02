@@ -20,7 +20,7 @@
 
 <main id="top">
 <h1 class="title">METALZX</h1>
-<p class="lead">El ZX Spectrum para la Raspberry Pi, con ESPectrum · versión 0.5.0.2 beta</p>
+<p class="lead">El ZX Spectrum para la Raspberry Pi, con ESPectrum · versión 0.5.2 beta</p>
 
 <nav class="toc">
 <ol>
@@ -213,6 +213,10 @@ la cambian, <kbd>Enter</kbd> la ejecuta.</p>
 <table class="keys">
   <tr><th>Fila</th><th></th></tr>
   <tr><td>CONTINUE</td><td>vuelve al juego</td></tr>
+  <tr><td>SAVE STATES</td><td>los estados guardados del juego (7.1)</td></tr>
+  <tr><td>CONTROLS</td><td>las teclas y los mandos en pantalla, en dos páginas (<kbd>←</kbd> <kbd>→</kbd>)</td></tr>
+  <tr><td>RESET</td><td>vuelve a empezar el juego tal como lo arrancó GAMES, una cinta desde el principio; con
+  ESPectrum solo, ESPectrum de nuevo en su máquina: <kbd>Enter</kbd> y otra vez <kbd>Enter</kbd></td></tr>
   <tr><td>VIDEO CROP</td><td>en HDMI a 720p y 1080p, cuántas líneas de la imagen se ven (8.1)</td></tr>
   <tr><td>VIDEO SCALING</td><td>en HDMI a 720p y 1080p: AREA, HW 2X o INTEGER (8.1)</td></tr>
   <tr><td>TIMING</td><td>MACHINE (la predeterminada): la velocidad y el sonido reales del juego, pero en una pantalla a
@@ -224,14 +228,24 @@ la cambian, <kbd>Enter</kbd> la ejecuta.</p>
   <tr><td>OSD</td><td>las cifras de MetalZX arriba a la derecha, sí o no: la velocidad, la carga, la temperatura de la
   Pi</td></tr>
   <tr><td>BUTTONS</td><td>NORMAL o INVERT: INVERT intercambia los dos botones de disparo de los mandos</td></tr>
-  <tr><td>RESET</td><td>vuelve a empezar el juego tal como lo arrancó GAMES, una cinta desde el principio; con
-  ESPectrum solo, ESPectrum de nuevo en su máquina: <kbd>Enter</kbd> y otra vez <kbd>Enter</kbd></td></tr>
-  <tr><td>CONTROLS</td><td>las teclas y los mandos en pantalla, en dos páginas (<kbd>←</kbd> <kbd>→</kbd>)</td></tr>
   <tr><td>EXIT TO MENU</td><td>vuelve a la pantalla exterior: <kbd>Enter</kbd> y otra vez <kbd>Enter</kbd></td></tr>
   <tr><td>EXIT TO LAUNCHER</td><td>vuelve al launcher: <kbd>Enter</kbd> y otra vez <kbd>Enter</kbd></td></tr>
 </table>
-<p>El menú de MetalZX no tiene estados guardados: para eso está el guardado rápido de ESPectrum (<kbd>F7</kbd> guarda,
-<kbd>F6</kbd> carga: 5.2).</p>
+
+<h3>7.1 Estados</h3>
+<p>Un estado es el Spectrum entero, guardado en cualquier momento del juego. SAVE STATES, en el menú, muestra los estados del juego, cada uno con su
+imagen y el tiempo que llevabas jugado. Guarda todos los que quieras; GAMES muestra cuántos tiene un juego.</p>
+<figure><img src="images/states.png" alt="SAVE STATES" width="1280" height="720">
+<figcaption>SAVE STATES: la primera imagen guarda la partida tal como está; las demás son sus estados, el más nuevo primero.</figcaption></figure>
+<ul>
+  <li><b>Guardar:</b> <kbd>ENTER</kbd> en la primera imagen, SAVE STATE.</li>
+  <li><b>Cargar:</b> <kbd>ENTER</kbd> en un estado.</li>
+  <li><b>UNDO LOAD</b> es tu partida tal como estaba antes de la última carga, por si cargaste sin querer. Se queda ahí hasta que vuelves a guardar.</li>
+  <li><b>Borrar:</b> <kbd>D</kbd> dos veces en un estado. Con un mando, el botón de arriba (Y en un mando de Xbox) dos veces.</li>
+  <li>Una cinta en marcha se para: <kbd>F5</kbd> la sigue desde ahí.</li>
+  <li>El guardado rápido del propio ESPectrum (<kbd>F7</kbd> guarda, <kbd>F6</kbd> carga: 5.2) va aparte.</li>
+</ul>
+<p>Los estados están en la carpeta <code>.rmpsaves</code>, junto al juego, y van por su nombre: un juego que renombres o muevas los pierde.</p>
 
 <h2 id="settings"><span class="n">8.</span> SETTINGS y ABOUT</h2>
 <p>Los SETTINGS de MetalZX tienen las filas de vídeo del launcher, VIDEO OUTPUT y VIDEO MODE
@@ -341,7 +355,7 @@ Raspberry Pi Ltd, que lleva el zip de cada versión publicada.</p>
 <p>Las ROM del Spectrum vienen con MetalZX con permiso de Amstrad; Amstrad conserva sus derechos de autor. Raspberry Pi
 es una marca de Raspberry Pi Ltd. Sinclair y ZX Spectrum pertenecen a sus propietarios.</p>
 
-<footer>MetalZX 0.5.0.2 beta · © 2026 David Programa · <a href="https://retrometalproject.github.io/launcher/es.html">Guía de RetroMetal</a></footer>
+<footer>MetalZX 0.5.2 beta · © 2026 David Programa · <a href="https://retrometalproject.github.io/launcher/es.html">Guía de RetroMetal</a></footer>
 </main>
 </body>
 </html>

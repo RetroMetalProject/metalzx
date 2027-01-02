@@ -7,6 +7,6 @@
 #ifndef RM_METALZX_VERSION_H
 #define RM_METALZX_VERSION_H
 
-#define METALZX_VERSION	"0.5.0.2 beta"
+#define METALZX_VERSION	"0.5.2 beta"
 
 #endif

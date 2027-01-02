@@ -566,7 +566,7 @@ void CRMNetHost::Key (unsigned nKey)
 			if (!m_bConfirm)
 			{
 				m_bConfirm = TRUE;
-				Message.Format ("Forget %s? Enter: yes. Esc: no.", pName);
+				Message.Format ("Forget %s? ENTER: yes. ESC: no.", pName);
 				Say (Message);
 				return;
 			}

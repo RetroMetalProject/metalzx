@@ -47,6 +47,7 @@
 #include "emu_platform.h"
 #include "emu_outer.h"
 #include "emu_screens.h"
+#include "emu_states.h"		// SAVE STATES
 #include "emu_ui.h"
 #ifdef EMU_RMNET
 #include "rmnet.h"			// RaspMetal: Ethernet or Wi-Fi, as the launcher
@@ -61,6 +62,7 @@
 #include "rmsettings.h"
 #include "rmclock.h"
 #include "rmfan.h"			// RaspMetal: the Pi 5's fan (rmboot)
+#include "rmsplash.h"
 #include "rmui.h"
 #include "rmvideo.h"
 #include "rmsound.h"
@@ -336,8 +338,8 @@ static const char *const s_TimingLabel[] = {"VIDEO", "MACHINE"};
 
 // RaspMetal: SETTINGS' RESTART, Enter then Enter again within this
 #define RESTART_ASK_US		5000000
-#define RESTART_QUESTION	"Enter again: restart. Other key: no"
-#define EXIT_QUESTION		"Enter again: exit. Other key: no"
+#define RESTART_QUESTION	"ENTER again: restart. Other key: no"
+#define EXIT_QUESTION		"ENTER again: exit. Other key: no"
 
 // RaspMetal: OUTPUT's values
 static const char *OutputLabel (TRMVideoOutput Output)
@@ -350,15 +352,16 @@ enum TMenuItem { MenuContinue, MenuSave, MenuLoad, MenuPicture, MenuPixels, Menu
 		 MenuCrop, MenuAspect,
 		 MenuSetting2, MenuSetting3, MenuSetting4,	// RaspMetal: the machine's rows after the first
 		 MenuDisc,					// METALSTATION
+		 MenuStates,					// SAVE STATES, in place of MenuSave and MenuLoad
 		 MenuCount };
-// The rows' order: every machine's; RaspMetal (114): a machine with its own screens (MetalNext's) has NMI,
-// RESET, DRIVE, then GAMES as EXIT TO MENU
-static const int s_MenuOrder[] = {MenuContinue, MenuSave, MenuLoad, MenuDisc, MenuCrop, MenuPicture, MenuAspect, MenuPixels, MenuTiming, MenuOutput,
+// The rows' order: every machine's; RaspMetal: CONTINUE, SAVE STATES, CONTROLS, RESET, then the rest; a machine
+// with its own screens (MetalNext's, 114) has NMI, DRIVE, then GAMES as EXIT TO MENU
+static const int s_MenuOrder[] = {MenuContinue, MenuSave, MenuLoad, MenuReset, MenuDisc, MenuCrop, MenuPicture, MenuAspect, MenuPixels, MenuTiming, MenuOutput,
 				  MenuVideo, MenuOsd, MenuButtons, MenuPalette, MenuSetting, MenuSetting2, MenuSetting3,
-				  MenuSetting4, MenuGames, MenuReset, MenuExit};
-static const int s_UIMenuOrder[] = {MenuContinue, MenuSave, MenuLoad, MenuDisc, MenuCrop, MenuPicture, MenuAspect, MenuPixels, MenuTiming, MenuVideo,
+				  MenuSetting4, MenuGames, MenuExit};
+static const int s_UIMenuOrder[] = {MenuContinue, MenuSave, MenuLoad, MenuStates, MenuControls, MenuReset, MenuDisc, MenuCrop, MenuPicture, MenuAspect, MenuPixels, MenuTiming, MenuVideo,
 				    MenuOsd, MenuButtons, MenuPalette, MenuSetting, MenuSetting2, MenuSetting3, MenuSetting4, MenuNmi,
-				    MenuReset, MenuDrive, MenuControls, MenuGames, MenuExit};		// RaspMetal: CONTROLS above EXIT TO MENU
+				    MenuDrive, MenuGames, MenuExit};
 
 // RaspMetal: a menu row's machine row (MenuSetting the first), or -1
 static int MenuMachineRow (int item)
@@ -370,7 +373,7 @@ static int MenuMachineRow (int item)
 // lock (CMutex::Release), so a command that touched the machine from the link's task let the main loop
 // run frames in the middle of it: a `load` ran a frame on the unloaded machine. The commands
 // now hand the work to the main loop, which does it between frames, and wait for it.
-enum TRequest { RequestNone, RequestLoad, RequestLoadPath, RequestStateSave, RequestStateLoad, RequestMenu };
+enum TRequest { RequestNone, RequestLoad, RequestLoadPath, RequestStateSave, RequestStateLoad, RequestMenu, RequestStates };
 
 struct TGameFile
 {
@@ -470,6 +473,23 @@ private:
 	std::string Path (const TGameFile &rGame, const char *pSuffix) const;	// beside the game
 	std::string OwnFile (const char *pName) const;	// RaspMetal
 	const char *StateExt (void) const;
+	// RaspMetal: SAVE STATES, for a machine with state_write and a state_id; the other machines keep the two rows
+	boolean StatesNew (void) const
+	{
+		return    m_pMachine->state_write != 0 && m_pMachine->state_read != 0 && m_pMachine->ui != 0 && Outer () != 0
+		       && Outer ()->state_id != 0;
+	}
+	const emu_outer_t *Outer (void) const	{ return m_pMachine->outer != 0 ? m_pMachine->outer : EmuOuterDescription (); }
+	void StatesFind (void);				// the loaded game's, its picture now taken
+	void StatesKey (unsigned nKey);
+	void StatesPass (void);				// the pictures read, a pad's NORTH and WEST
+	void StatesWait (const char *pText);		// a line before a long piece of work, shown at once
+	TEmuStateResult StatesSave (void);
+	TEmuStateResult StatesLoad (int nItem);
+	void StatesMigrate (void);
+	void StatesRequest (void);			// the link's `state ...`
+	void StatesDone (const char *pWhat);		// back to the game, with its notice
+	TRMLook StatesLook (void);
 	int StartPath (const std::string &rPath);	// RaspMetal: a game anywhere on the card, started; -1: not
 	void BuildEntries (void);
 	TEmuUIFrame UIFrame (unsigned nBuffer);		// RaspMetal: what the machine's screens draw into
@@ -624,6 +644,13 @@ private:
 	void SaveGameRows (void);
 	int SavedRowValue (int k) const;		// settings.txt's: a per-game row's default
 	int			m_nSlot;		// 1..35
+	CEmuStates		m_States;		// RaspMetal
+	boolean			m_bStates = FALSE;	// SAVE STATES shown, over the menu
+	boolean			m_bStatesRead = FALSE;	// pictures may be left to read
+	unsigned		m_nStatesPads = 0;	// the pads' buttons in the last pass, for NORTH's and WEST's presses
+	u64			m_nPlayedUs = 0;	// the game's own time since its start, through its states
+	u32			m_nGameCrc = 0;		// the game's file (0: read by its path)
+	std::string		m_RequestReply;
 
 	TEmuMenuRow		m_Rows[MenuCount];
 	int			m_RowItem[MenuCount];
@@ -934,10 +961,6 @@ boolean CEmuKernel::Initialize (void)
 	{
 		return FALSE;
 	}
-	if (!m_USBHCI.Initialize ())
-	{
-		m_Logger.Write (From, LogError, "USB did not start");
-	}
 	if (!m_Files.Initialize ())
 	{
 		m_Logger.Write (From, LogError, "the card did not mount");
@@ -951,6 +974,11 @@ boolean CEmuKernel::Initialize (void)
 	if (m_bStandalone)
 	{
 		m_Logger.Write (From, LogNotice, "standalone: no launcher");
+	}
+	CRMSplash::Show ();		// RaspMetal: the logo while USB starts and BootKeys waits (after SetStandalone: it asks rmvideo)
+	if (!m_USBHCI.Initialize ())
+	{
+		m_Logger.Write (From, LogError, "USB did not start");
 	}
 	if (m_pMachine->esc_own)			// RaspMetal: Esc is the machine's (the Next's BREAK)
 	{
@@ -1429,6 +1457,7 @@ boolean CEmuKernel::Load (unsigned nGame)
 	Unload ();
 	const TGameFile &rGame = m_Games[nGame];
 	TakeGameRows (Path (rGame, rGame.Ext.c_str ()));	// RaspMetal: its own rows' values
+	u32 nGameCrc = 0;
 	esp_err_t nTaken = ESP_ERR_NOT_SUPPORTED;		// RaspMetal: a game taken by its path
 	if (m_pMachine->load_path != 0)
 	{
@@ -1464,6 +1493,7 @@ boolean CEmuKernel::Load (unsigned nGame)
 			m_Message = "Cannot read " + rGame.Name;
 			return FALSE;
 		}
+		if (StatesNew ()) nGameCrc = emu_crc32 (0, m_pRom, rGame.nBytes);	// before the core may change it
 		ApplyMachineRows ();
 		if (m_pMachine->load (rGame.Name.c_str (), m_pRom, rGame.nBytes) != ESP_OK)
 		{
@@ -1475,6 +1505,8 @@ boolean CEmuKernel::Load (unsigned nGame)
 		}
 	}
 	m_nLoaded = (int) nGame;
+	m_nGameCrc = nGameCrc;
+	m_nPlayedUs = 0;
 
 	// its battery RAM from the card
 	m_nBatteryCrc = 0;
@@ -1680,6 +1712,7 @@ void CEmuKernel::RunFrame (void)
 		}
 		const unsigned nUs = (unsigned) (CTimer::GetClockTicks64 () - nStart);
 		m_nFrames++;
+		m_nPlayedUs += 1000000 / (m_pMachine->pal () ? 50 : 60);
 		m_nFrameUsSum += nUs;
 		if (nUs > m_nFrameUsMax)
 		{
@@ -1839,7 +1872,7 @@ void CEmuKernel::BuildMenu (void)
 		case MenuSave:
 		case MenuLoad:
 		{
-			if (!(nCaps & EMU_CAP_STATES)) continue;	// RaspMetal: none now (NextZXOS)
+			if (!(nCaps & EMU_CAP_STATES) || StatesNew ()) continue;	// RaspMetal: none now (NextZXOS)
 			pLabel = item == MenuSave ? "SAVE STATE" : "LOAD STATE";
 			// RaspMetal: the slot's file looked for on the card once per slot, not at every redraw (two opens
 			// were 9 ms of each menu redraw on the 3B+); again when the menu opens or a state is saved
@@ -1863,6 +1896,9 @@ void CEmuKernel::BuildMenu (void)
 			m_Values[item] = Buffer;
 			break;
 		}
+		case MenuStates:			// RaspMetal
+			if (!(nCaps & EMU_CAP_STATES) || !StatesNew ()) continue;
+			pLabel = "SAVE STATES";	bValue = false;	break;
 		case MenuCrop:				// RaspMetal: F6
 			if (!CropShown ()) continue;
 			pLabel = "VIDEO CROP";	m_Values[item] = s_CropLabel[m_nCrop];	break;
@@ -2011,6 +2047,11 @@ boolean CEmuKernel::MenuDo (void)
 	case MenuVideo:
 		DoVideo ();
 		break;
+	case MenuStates:			// RaspMetal
+		StatesFind ();
+		m_bStates = TRUE;
+		m_bDirty = TRUE;
+		break;
 	case MenuContinue:
 		m_State = StateGame;
 		m_nBars = 2;
@@ -2098,6 +2139,7 @@ boolean CEmuKernel::MenuDo (void)
 		else
 		{
 			m_pMachine->reset ();
+			m_nPlayedUs = 0;	// the game from its start
 		}
 		m_State = StateGame;
 		m_nBars = 2;
@@ -2377,6 +2419,7 @@ void CEmuKernel::HandleKey (unsigned nKey)
 			m_State = StateMenu;
 			m_nMenuSel = 0;
 			m_bControls = FALSE;		// RaspMetal: the rows first, never a CONTROLS page left open
+			m_bStates = FALSE;
 			ResetChoices ();		// the rows as set
 			m_nDisc = -1;
 			m_nStateChecked = -1;		// the state files looked for again (the link may have saved one)
@@ -2387,6 +2430,11 @@ void CEmuKernel::HandleKey (unsigned nKey)
 		return;
 
 	case StateMenu:
+		if (m_bStates)
+		{
+			StatesKey (nKey);
+			return;
+		}
 		if (m_bControls)		// RaspMetal: CONTROLS' pages; F12, Esc or Enter back to the menu
 		{
 			const int nPages = m_pMachine->outer != 0 ? m_pMachine->outer->ncontrols : m_pMachine->ui->nControlsPages;
@@ -2642,11 +2690,11 @@ void CEmuKernel::BuildSettings (void)
 	Add (SetLink, "LINK", m_pLink != 0 ? (m_bStandalone ? "on: devlink.txt" : "on") : "off",
 	     m_bStandalone ? "development only" : "", false, false, true);
 	// RaspMetal: the Pi restarted from here instead of a power cycle (C, H or A then)
-	Add (SetRestart, "RESTART", m_nRestartAsk != 0 ? "Enter again to restart" : "the Pi",
-	     m_nRestartAsk != 0 ? "" : "Enter (twice)", false, false, true);
+	Add (SetRestart, "RESTART", m_nRestartAsk != 0 ? "ENTER again to restart" : "the Pi",
+	     m_nRestartAsk != 0 ? "" : "ENTER (twice)", false, false, true);
 	if (!m_bStandalone)		// launched only, asked as RESTART is
 	{
-		Add (SetExit, "EXIT", m_nExitAsk != 0 ? "Enter again to exit" : "to the launcher", m_nExitAsk != 0 ? "" : "Enter (twice)",
+		Add (SetExit, "EXIT", m_nExitAsk != 0 ? "ENTER again to exit" : "to the launcher", m_nExitAsk != 0 ? "" : "ENTER (twice)",
 		     false, false, false);
 	}
 }
@@ -2837,6 +2885,14 @@ void CEmuKernel::Redraw (void)
 			RMPresent (m_Full[nBack], m_Frame[nBack], m_nRowsEach);
 		}
 	}
+	else if (m_State == StateMenu && m_bStates)	// RaspMetal: the whole surface
+	{
+		m_States.Draw (EmuOuterLook (UIFrame (nBack), *Outer ()), m_nPlayedUs, VideoNow ().c_str ());
+		if (m_bTV)
+		{
+			RMPresent (m_Full[nBack], m_Frame[nBack], m_nRowsEach);
+		}
+	}
 	else if (m_State == StateMenu)
 	{
 		const u64 nGame0 = CTimer::GetClockTicks64 ();
@@ -2955,6 +3011,7 @@ void CEmuKernel::SetFrameBuffer (unsigned nWidth, unsigned nHeight)
 	// copied in by Present, the frame at the plane's top left (the display's size: the whole of it)
 	if (m_pFrameBuffer == 0)
 	{
+		CRMSplash::Release ();		// the display's list the firmware's again, as on a boot without the splash
 		if (!CRMVideo::GetDisplaySize (&m_nPlaneW, &m_nPlaneH))
 		{
 			m_nPlaneW = nWidth;
@@ -3696,6 +3753,297 @@ void CEmuKernel::Toast (const char *pTitle, const char *pValue)
 	m_pToastImageFont = 0;
 }
 
+// ---- SAVE STATES (RaspMetal): emu_states has the files and the screen; here the keys, the machine and the frame
+static unsigned s_nStateUs, s_nStateCardUs;		// the machine's part of the last save or load, for the log; the card's in it
+static bool StateWrite (void)
+{
+	const u64 nStart = CTimer::GetClockTicks64 ();
+	const bool bOK = s_pMachine->state_write () == 0;
+	s_nStateUs += (unsigned) (CTimer::GetClockTicks64 () - nStart);
+	return bOK;
+}
+static bool StateRead (size_t nBytes)
+{
+	const u64 nStart = CTimer::GetClockTicks64 ();
+	const bool bOK = s_pMachine->state_read (nBytes) == 0;
+	s_nStateUs += (unsigned) (CTimer::GetClockTicks64 () - nStart);
+	return bOK;
+}
+extern "C" bool emu_state_out (const void *pData, size_t nBytes)
+{
+	const u64 nStart = CTimer::GetClockTicks64 ();
+	const bool bOK = EmuStateOut (pData, nBytes);
+	s_nStateCardUs += (unsigned) (CTimer::GetClockTicks64 () - nStart);
+	return bOK;
+}
+extern "C" bool emu_state_in (void *pData, size_t nBytes)
+{
+	const u64 nStart = CTimer::GetClockTicks64 ();
+	const bool bOK = EmuStateIn (pData, nBytes);
+	s_nStateCardUs += (unsigned) (CTimer::GetClockTicks64 () - nStart);
+	return bOK;
+}
+static const TEmuStateMachine s_StateMachine = {StateWrite, StateRead};
+static std::string s_StateWhy;
+extern "C" void emu_state_why (const char *pWhy)	{ s_StateWhy = pWhy; }
+static uint8_t s_StateFile[64 * 1024];
+extern "C" bool emu_state_out_file (const char *pPath)
+{
+	FILE *pFile = fopen (pPath, "rb");
+	size_t n = 0;
+	bool bOK = pFile != 0;
+	if (bOK) setvbuf (pFile, 0, _IONBF, 0);			// unbuffered: whole blocks straight from the card
+	while (bOK && (n = fread (s_StateFile, 1, sizeof s_StateFile, pFile)) > 0) bOK = emu_state_out (s_StateFile, n);
+	if (pFile != 0) fclose (pFile);
+	return bOK;
+}
+extern "C" bool emu_state_in_file (const char *pPath, size_t nBytes)
+{
+	FILE *pFile = fopen (pPath, "wb");
+	bool bOK = pFile != 0;
+	while (bOK && nBytes > 0)
+	{
+		const size_t n = nBytes < sizeof s_StateFile ? nBytes : sizeof s_StateFile;
+		bOK = emu_state_in (s_StateFile, n) && fwrite (s_StateFile, 1, n, pFile) == n;
+		nBytes -= n;
+	}
+	if (pFile != 0) bOK = fclose (pFile) == 0 && bOK;
+	return bOK;
+}
+
+static TEmuStateTime StateTime (void)
+{
+	TEmuStateTime T = {0, 0, 0, 0, 0, 0, 0};
+	struct tm Now;
+	if (emu_local_time (&Now))
+	{
+		T = {(uint16_t) (Now.tm_year + 1900), (uint8_t) (Now.tm_mon + 1), (uint8_t) Now.tm_mday, (uint8_t) Now.tm_hour, (uint8_t) Now.tm_min,
+		     (uint8_t) Now.tm_sec, 0};
+	}
+	return T;
+}
+
+TRMLook CEmuKernel::StatesLook (void)	{ return EmuOuterLook (UIFrame (1 - m_nShown), *Outer ()); }
+
+void CEmuKernel::StatesFind (void)
+{
+	const TGameFile &rGame = m_Games[m_nLoaded];
+	m_States.Open (EmuOuterCard (), rGame.Dir, rGame.Name, rGame.Ext, Outer ()->state_id, Outer ()->version, StateExt (),
+		       rGame.nBytes, m_nGameCrc);
+	TEmuGame G = Game ();
+	if (CropShown ())			// the whole picture, whatever VIDEO CROP shows
+	{
+		G.pPixels = emu_framebuffer ();
+		G.nHeight = ScreenRows (m_pMachine);
+	}
+	m_States.Take (G, m_pMachine->picture_size != 0 || m_pMachine->tv_width);
+	m_bStatesRead = TRUE;
+	m_nStatesPads = ~0U;			// what is held now is no press
+}
+
+void CEmuKernel::StatesWait (const char *pText)
+{
+	if (!m_bStates || m_State != StateMenu) return;
+	m_States.Say = pText;
+	Redraw ();
+}
+
+TEmuStateResult CEmuKernel::StatesSave (void)
+{
+	StatesWait ("Saving...");
+	const u64 nStart = CTimer::GetClockTicks64 ();
+	s_nStateUs = s_nStateCardUs = 0;
+	s_StateWhy.clear ();
+	const TEmuStateResult nResult = m_States.Save (s_StateMachine, m_nPlayedUs, StateTime ());
+	m_Logger.Write (From, LogNotice, "state saved: %s, %u ms (the machine %u, its card %u)", nResult == EmuStateOK ? "ok" : "failed",
+			(unsigned) ((CTimer::GetClockTicks64 () - nStart) / 1000), (s_nStateUs - s_nStateCardUs) / 1000, s_nStateCardUs / 1000);
+	m_nLastVSync = 0;		// its time is not late frames
+	m_nCardChanges++;
+	m_bStatesRead = TRUE;
+	m_States.Say = nResult == EmuStateOK ? "" : s_StateWhy.empty () ? "Not saved: is the card full?" : "Not saved: " + s_StateWhy;
+	return nResult;
+}
+
+TEmuStateResult CEmuKernel::StatesLoad (int nItem)
+{
+	StatesWait ("Loading...");
+	const u64 nStart = CTimer::GetClockTicks64 ();
+	s_nStateUs = s_nStateCardUs = 0;
+	s_StateWhy.clear ();
+	const std::string Version = nItem >= 1 && nItem < (int) m_States.Items ().size () ? m_States.Items ()[nItem].Version : std::string ();
+	const TEmuStateResult nResult = m_States.Load (nItem, s_StateMachine, &m_nPlayedUs, StateTime ());
+	m_Logger.Write (From, LogNotice, "state loaded: %d, %u ms (the machine %u, its card %u)", (int) nResult,
+			(unsigned) ((CTimer::GetClockTicks64 () - nStart) / 1000), (s_nStateUs - s_nStateCardUs) / 1000, s_nStateCardUs / 1000);
+	for (int i = 0; i < 256; i++) s_Lut[i] = Colour ((uint8_t) i);
+	m_nLastVSync = 0;		// its time is not late frames
+	m_bStatesRead = TRUE;
+	const char *pOurs = Outer ()->version != 0 ? Outer ()->version : "";
+	m_States.Say = nResult == EmuStateOK ? std::string () : nResult == EmuStateNoUndo ? (s_StateWhy.empty () ? "Not loaded: is the card full?" : "Not loaded: " + s_StateWhy)
+		     : nResult == EmuStateBad ? "Not loaded: the file is damaged"
+		     : !s_StateWhy.empty () ? "Not loaded: " + s_StateWhy
+		     : !Version.empty () && Version != pOurs ? "Not loaded: made by version " + Version : std::string ("Not loaded: not a state of this game");
+	return nResult;
+}
+
+void CEmuKernel::StatesMigrate (void)
+{
+	static std::string s_Game;
+	s_Game = m_Games[m_nLoaded].Name;
+	m_States.Migrate ([] (int n, int nAll, const char *pSlot, void *pContext)
+	{
+		char Step[32], Detail[32];
+		snprintf (Step, sizeof Step, "%d of %d", n, nAll);
+		snprintf (Detail, sizeof Detail, "slot %s", pSlot);
+		const emu_progress_t P = {"MIGRATING OLD STATES", s_Game.c_str (), Step, Detail, "Keep the Pi on", (n - 1) * 100 / nAll};
+		((CEmuKernel *) pContext)->Progress (&P);
+	}, this);
+	m_nCardChanges++;
+	m_bStatesRead = TRUE;
+}
+
+void CEmuKernel::StatesDone (const char *pWhat)
+{
+	m_bStates = FALSE;
+	m_State = StateGame;
+	m_nBars = 2;
+	m_Input.SetPadKeys (FALSE);
+	Toast ("STATE", pWhat);
+}
+
+void CEmuKernel::StatesKey (unsigned nKey)
+{
+	// a key of no use here leaves the question: a pad's NORTH and WEST are also the menus' 'r' and 'o' (rminput), before StatesPass's
+	switch (nKey)
+	{
+	case RMKeyUp: case RMKeyDown: case RMKeyLeft: case RMKeyRight: case RMKeyPageUp: case RMKeyPageDown: case RMKeyHome: case RMKeyEnd:
+	case RMKeyEnter: case RMKeyEscape: case RMKeyF12: case RMKeyDelete: case 'd': case 'D': case 'm': case 'M':
+		break;
+	default:
+		return;
+	}
+	const boolean bAsked = m_States.bAskDelete;
+	const TEmuStateItem &rItem = m_States.Items ()[m_States.nSel];
+	m_States.bAskDelete = false;
+	m_States.Say.clear ();
+	m_bDirty = TRUE;
+	switch (nKey)
+	{
+	case RMKeyUp:		m_States.Move (StatesLook (), 0, -1);			break;
+	case RMKeyDown:		m_States.Move (StatesLook (), 0, 1);			break;
+	case RMKeyLeft:
+	case RMKeyPageUp:	m_States.Move (StatesLook (), -1, 0);			break;	// a pad's left and right are the pages'
+	case RMKeyRight:
+	case RMKeyPageDown:	m_States.Move (StatesLook (), 1, 0);			break;
+	case RMKeyHome:		m_States.MoveTo (0);					break;
+	case RMKeyEnd:		m_States.MoveTo ((int) m_States.Items ().size () - 1);	break;
+	case RMKeyEnter:
+		if (rItem.Kind == EmuStateNew)
+		{
+			if (StatesSave () == EmuStateOK) StatesDone ("SAVED");
+		}
+		else if (StatesLoad (m_States.nSel) == EmuStateOK)
+		{
+			StatesDone ("LOADED");
+		}
+		break;
+	case 'd':
+	case 'D':
+	case RMKeyDelete:
+		if (rItem.Kind == EmuStateNew) break;
+		if (!bAsked)
+		{
+			m_States.bAskDelete = true;
+			break;
+		}
+		if (!m_States.Delete (m_States.nSel)) m_States.Say = "Not deleted";
+		m_nCardChanges++;
+		break;
+	case 'm':
+	case 'M':
+		if (m_States.OldStates () > 0) StatesMigrate ();
+		break;
+	case RMKeyEscape:
+		m_bStates = FALSE;
+		break;
+	case RMKeyF12:
+		m_bStates = FALSE;
+		m_State = StateGame;
+		m_nBars = 2;
+		m_Input.SetPadKeys (FALSE);
+		break;
+	default:
+		break;
+	}
+	m_bStatesRead = TRUE;
+}
+
+void CEmuKernel::StatesPass (void)
+{
+	if (!m_bStates || m_State != StateMenu) return;
+	unsigned nPads = 0;
+	for (unsigned i = 0; i < 4; i++)
+	{
+		unsigned b;
+		int x, y;
+		if (m_Input.GetPad (i, &b, &x, &y)) nPads |= b;
+	}
+	const unsigned nPressed = nPads & ~m_nStatesPads;
+	m_nStatesPads = nPads;
+	if (nPressed & GamePadButtonY) StatesKey ('d');			// NORTH
+	else if (nPressed & GamePadButtonX) StatesKey ('m');		// WEST
+	if (m_bStates && m_bStatesRead)
+	{
+		m_bStatesRead = m_States.LoadVisible (StatesLook ());
+		if (m_bStatesRead) m_bDirty = TRUE;
+	}
+}
+
+void CEmuKernel::StatesRequest (void)
+{
+	m_RequestReply = "no_game";
+	m_nRequestResult = -1;
+	if (m_nLoaded < 0) return;
+	const size_t nSpace = m_RequestPath.find (' ');
+	const std::string Do = m_RequestPath.substr (0, nSpace), What = nSpace == std::string::npos ? std::string () : m_RequestPath.substr (nSpace + 1);
+	if (!m_bStates) StatesFind ();
+	const u64 nStart = CTimer::GetClockTicks64 ();
+	const int nItem = m_States.Find (What.c_str ());
+	int nResult = -2;
+	if (Do == "list")
+	{
+		nResult = 0;
+	}
+	else if (Do == "save")
+	{
+		nResult = (int) StatesSave ();
+	}
+	else if (Do == "load" && nItem > 0)
+	{
+		nResult = (int) StatesLoad (nItem);
+	}
+	else if (Do == "delete" && nItem > 0)
+	{
+		nResult = m_States.Delete (nItem) ? 0 : -1;
+		m_nCardChanges++;
+	}
+	else if (Do == "migrate")
+	{
+		StatesMigrate ();
+		nResult = 0;
+	}
+	char Text[160];
+	snprintf (Text, sizeof Text, "%s result=%d ms=%u played_ms=%u old=%d states=", Do.c_str (), nResult,
+		  (unsigned) ((CTimer::GetClockTicks64 () - nStart) / 1000), (unsigned) (m_nPlayedUs / 1000), m_States.OldStates ());
+	m_RequestReply = Text;
+	for (size_t i = 1; i < m_States.Items ().size (); i++)
+	{
+		const TEmuStateItem &r = m_States.Items ()[i];
+		m_RequestReply += (i > 1 ? "," : "") + (r.Kind == EmuStateUndo ? std::string ("undo") : r.Kind == EmuStateSaved ? std::to_string (r.nNumber) : "slot" + r.Slot);
+	}
+	m_nRequestResult = nResult;
+	m_bDirty = TRUE;
+}
+
 void CEmuKernel::DrawToast (unsigned nBuffer)
 {
 	if (CTimer::GetClockTicks64 () >= m_nToastUntil || m_bTV)
@@ -4048,6 +4396,7 @@ int CEmuKernel::Run (void)
 		{
 			HandleKey (nKey);
 		}
+		StatesPass ();				// SAVE STATES' pictures, a pad's NORTH and WEST
 #ifdef EMU_RMNET
 		NetPass ();				// NETWORK's scan, clock, typing, file server, the clock started
 #endif
@@ -4468,7 +4817,7 @@ void CEmuKernel::StartLink (void)
 		m_pLink->Register ("guard", CmdGuard, this, "guard <s>: restart into the launcher unless said again within s seconds; 0: off");
 		m_pLink->Register ("hang", CmdHang, this, "hang [irq]: stop the loop (irq: interrupts off too), for the watchdog's test");
 	}
-	m_pLink->Register ("state", CmdState, this, "state save|load <1-9, A-Z>");
+	m_pLink->Register ("state", CmdState, this, "a save state: state list|save|load ... (the older kind: state save|load <1-9, A-Z>)");
 	m_pLink->Register ("menu", CmdMenu, this, "open or close the menu");
 	m_pLink->Register ("tone", CmdTone, this, "tone <ms>: a 440 Hz square wave in place of the game's sound");
 	m_pLink->Register ("gain", CmdGain, this, "gain [1-8]: the sound's gain (and limiter), this boot only; none: as it is");
@@ -4609,6 +4958,28 @@ boolean CEmuKernel::CmdEmu (int argc, char **argv, CString *pReply, void *pParam
 boolean CEmuKernel::CmdState (int argc, char **argv, CString *pReply, void *pParam)
 {
 	CEmuKernel *pThis = (CEmuKernel *) pParam;
+	if (pThis->StatesNew ())
+	{
+		if (argc < 2 || pThis->m_nLoaded < 0)
+		{
+			*pReply = "usage: state list|save|load <number, undo, slot1>|delete <the same>|migrate (with a game loaded)";
+			return FALSE;
+		}
+		pThis->m_RequestPath = argv[1];
+		if (argc > 2) pThis->m_RequestPath += std::string (" ") + argv[2];
+		if (!pThis->Request (RequestStates, 0))
+		{
+			*pReply = "busy";
+			return FALSE;
+		}
+		*pReply = pThis->m_RequestReply.c_str ();
+		return pThis->m_nRequestResult == 0;
+	}
+	if (pThis->m_pMachine->state_save == 0 || pThis->m_pMachine->state_load == 0)
+	{
+		*pReply = "no_states";
+		return FALSE;
+	}
 	if (argc < 3 || pThis->m_nLoaded < 0 || (strcmp (argv[1], "save") != 0 && strcmp (argv[1], "load") != 0))
 	{
 		*pReply = "usage: state save|load <1-9, A-Z> (with a game loaded)";
@@ -4717,6 +5088,10 @@ void CEmuKernel::DoRequest (void)
 
 	case RequestMenu:
 		HandleKey (RMKeyF12);
+		break;
+
+	case RequestStates:
+		StatesRequest ();
 		break;
 
 	default:

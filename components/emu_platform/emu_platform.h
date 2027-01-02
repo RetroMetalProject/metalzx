@@ -230,6 +230,12 @@ typedef struct {
     // RaspMetal (METALNESS): the extension the loaded game's battery RAM is kept under (a disk's changes, ".dsv", apart from a
     // cartridge's of the same name); NULL: ".sav"
     const char *(*battery_ext)(void);
+    // RaspMetal: the SAVE STATES screen in place of the menu's two rows, for a machine with both of these (and its
+    // outer's state_id): its state written with emu_state_out, as many calls as it likes; read back with emu_state_in, n bytes
+    // at most, the same a state_load's file held. 0 on success; a state read that isn't its game's or its version's is
+    // refused, the running game untouched if it can be (the platform puts it back if not). state_save, state_load: not used
+    int (*state_write)(void);
+    int (*state_read)(size_t n);
 } emu_machine_t;
 
 enum { EMU_CAP_STATES = 1, EMU_CAP_RESET_KINDS = 2, EMU_CAP_NMI = 4, EMU_CAP_DRIVE = 8 };
@@ -281,6 +287,16 @@ bool emu_frame_shown(void);
 // RaspMetal (METALSTATION): what drawing the picture took lately, in microseconds: time a machine working ahead in the
 // frame's end must leave
 unsigned emu_draw_us(void);
+
+// RaspMetal: a machine's state, out to the card and in from it, inside its state_write and state_read; false: the card
+// is full, or there is no more
+bool emu_state_out(const void *data, size_t n);
+bool emu_state_in(void *data, size_t n);
+// for a core that writes and reads its states by a file's name only: the file's bytes out, or n bytes in to a file made there. The
+// file is the machine's own, deleted by it after
+bool emu_state_out_file(const char *path);
+bool emu_state_in_file(const char *path, size_t n);
+void emu_state_why(const char *why);            // why state_write or state_read refused, for the screen ("Not loaded: " and this)
 
 // RaspMetal (METALNESS): a short notice over the game, as F7's (HDMI): "DISK", "SIDE B"
 void emu_toast(const char *title, const char *value);

@@ -19,7 +19,7 @@
 
 <main id="top">
 <h1 class="title">METALZX</h1>
-<p class="lead">The ZX Spectrum for the Raspberry Pi, through ESPectrum · version 0.5.0.2 beta</p>
+<p class="lead">The ZX Spectrum for the Raspberry Pi, through ESPectrum · version 0.5.2 beta</p>
 
 <nav class="toc">
 <ol>
@@ -202,6 +202,10 @@ again, or CONTINUE, closes it. <kbd>↑</kbd> <kbd>↓</kbd> choose a row, <kbd>
 <table class="keys">
   <tr><th>Row</th><th></th></tr>
   <tr><td>CONTINUE</td><td>back to the game</td></tr>
+  <tr><td>SAVE STATES</td><td>the game's saved states (7.1)</td></tr>
+  <tr><td>CONTROLS</td><td>the keys and the pads on the screen, in two pages (<kbd>←</kbd> <kbd>→</kbd>)</td></tr>
+  <tr><td>RESET</td><td>starts the game again as GAMES started it, a tape from the top; in ESPectrum alone, ESPectrum
+  again on its machine: <kbd>Enter</kbd>, then <kbd>Enter</kbd> again</td></tr>
   <tr><td>VIDEO CROP</td><td>on HDMI at 720p and 1080p, how many of the picture's rows show (8.1)</td></tr>
   <tr><td>VIDEO SCALING</td><td>on HDMI at 720p and 1080p: AREA, HW 2X or INTEGER (8.1)</td></tr>
   <tr><td>TIMING</td><td>MACHINE (the default): the game's true speed and sound, but on a display at another rate the
@@ -212,14 +216,24 @@ again, or CONTINUE, closes it. <kbd>↑</kbd> <kbd>↓</kbd> choose a row, <kbd>
   (<a href="https://retrometalproject.github.io/launcher/en.html#settings">RetroMetal guide, 10.1</a>)</td></tr>
   <tr><td>OSD</td><td>MetalZX's figures at the top right, on or off: the speed, the load, the Pi's temperature</td></tr>
   <tr><td>BUTTONS</td><td>NORMAL or INVERT: INVERT swaps the pads' two fire buttons</td></tr>
-  <tr><td>RESET</td><td>starts the game again as GAMES started it, a tape from the top; in ESPectrum alone, ESPectrum
-  again on its machine: <kbd>Enter</kbd>, then <kbd>Enter</kbd> again</td></tr>
-  <tr><td>CONTROLS</td><td>the keys and the pads on the screen, in two pages (<kbd>←</kbd> <kbd>→</kbd>)</td></tr>
   <tr><td>EXIT TO MENU</td><td>back to the outer screen: <kbd>Enter</kbd>, then <kbd>Enter</kbd> again</td></tr>
   <tr><td>EXIT TO LAUNCHER</td><td>back to the launcher: <kbd>Enter</kbd>, then <kbd>Enter</kbd> again</td></tr>
 </table>
-<p>MetalZX's menu has no saved states: ESPectrum's quick save does that (<kbd>F7</kbd> saves, <kbd>F6</kbd> loads:
-5.2).</p>
+
+<h3>7.1 States</h3>
+<p>A state is the whole Spectrum, saved at any moment of the game. SAVE STATES, in the menu, shows the game's states, each with its
+picture and how long you had played. Save as many as you like; GAMES shows how many a game has.</p>
+<figure><img src="images/states.png" alt="SAVE STATES" width="1280" height="720">
+<figcaption>SAVE STATES: the first picture saves the game as it is now; the others are its states, the newest first.</figcaption></figure>
+<ul>
+  <li><b>Save:</b> <kbd>ENTER</kbd> on the first picture, SAVE STATE.</li>
+  <li><b>Load:</b> <kbd>ENTER</kbd> on a state.</li>
+  <li><b>UNDO LOAD</b> is your game as it was before the last load, in case you loaded by mistake. It stays until you save again.</li>
+  <li><b>Delete:</b> <kbd>D</kbd> twice on a state. On a pad, its top button (Y on an Xbox pad) twice.</li>
+  <li>A tape that was playing stops: <kbd>F5</kbd> plays it on from there.</li>
+  <li>ESPectrum's own quick save (<kbd>F7</kbd> saves, <kbd>F6</kbd> loads: 5.2) is apart.</li>
+</ul>
+<p>The states are in the folder <code>.rmpsaves</code>, beside the game, and go by its name: a game you rename or move loses them.</p>
 
 <h2 id="settings"><span class="n">8.</span> SETTINGS and ABOUT</h2>
 <p>MetalZX's SETTINGS has the launcher's video rows, VIDEO OUTPUT and VIDEO MODE
@@ -324,7 +338,7 @@ carries.</p>
 <p>The Spectrum's ROMs come with MetalZX by Amstrad's permission; Amstrad keeps their copyright. Raspberry Pi is a
 trademark of Raspberry Pi Ltd. Sinclair and ZX Spectrum belong to their owners.</p>
 
-<footer>MetalZX 0.5.0.2 beta · © 2026 David Programa · <a href="https://retrometalproject.github.io/launcher/en.html">RetroMetal guide</a></footer>
+<footer>MetalZX 0.5.2 beta · © 2026 David Programa · <a href="https://retrometalproject.github.io/launcher/en.html">RetroMetal guide</a></footer>
 </main>
 </body>
 </html>

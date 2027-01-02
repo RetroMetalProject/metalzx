@@ -86,6 +86,7 @@ struct TRMNetLayout
 	int		nPadX, nPadY;
 	int		nRow, nRowPad;
 	int		nTop, nBottom;
+	TRMLook		Look;			// its keys' icons (RMLookPrompt)
 };
 
 // The layout under an rmlook screen's header and over its footer, in its text font, with the launcher's spacing (the

@@ -13,6 +13,9 @@
 #include "FileUtils.h"
 #include "Snapshot.h"
 #include "Tape.h"
+#include "AySound.h"
+#include "MemESP.h"
+#include "Z80_JLS/z80.h"
 #include "cpuESP.h"
 #include "nvs.h"
 #include "pi_port.h"
@@ -140,6 +143,72 @@ static void TakeGame (const std::string &rPath, int nMode)
 	CLogger::Get ()->Write (From, LogWarning, "%s: not a game for METALZX", Path.c_str ());
 }
 
+/* ---------------------------------------------------------------- save states */
+
+static std::string s_StatePath;
+static bool s_bStateWrite;
+static uint8_t *s_pStateExtra;
+static int s_nState;				// 1 asked for, 0 done, -1 failed
+
+void pi_state_request (const char *pPath, bool bWrite, uint8_t *pExtra)
+{
+	s_StatePath = pPath;
+	s_bStateWrite = bWrite;
+	s_pStateExtra = pExtra;
+	s_nState = 1;
+}
+
+int pi_state_done (void)	{ return s_nState; }
+void pi_state_cancel (void)	{ s_nState = -1; }
+
+static void Put16 (uint8_t *p, unsigned n)	{ p[0] = (uint8_t) n, p[1] = (uint8_t) (n >> 8); }
+static unsigned Get16 (const uint8_t *p)	{ return p[0] | p[1] << 8; }
+
+// The extra bytes: 0 "ZXS1"; 4 the AY's register chosen, 5 its sixteen; 21 a tape is in, 22 its block; 24 a 48K: 26 SP, 28 the two bytes
+// under it, which ESPectrum's snapshot of a 48K writes the PC over (the running machine's too)
+static void TakeState (void)
+{
+	uint8_t *const e = s_pStateExtra;
+	bool bOK;
+	if (s_bStateWrite)
+	{
+		memcpy (e, "ZXS1", 4);
+		e[4] = AySound::selectedRegister;
+		memcpy (e + 5, AySound::regs, 16);
+		e[21] = Tape::tapeFileName != "none";
+		Put16 (e + 22, (unsigned) Tape::tapeCurBlock);
+		const uint16_t SP = Z80::getRegSP ();
+		e[24] = Z80Ops::is48;
+		Put16 (e + 26, SP);
+		for (int i = 0; i < 2; i++) e[28 + i] = MemESP::readbyte ((uint16_t) (SP - 2 + i));
+		bOK = FileESP::save (s_StatePath, true);
+		if (e[24]) for (int i = 0; i < 2; i++) MemESP::writebyte ((uint16_t) (SP - 2 + i), e[28 + i]);
+	}
+	else
+	{
+		s_nTypeAt = s_nPlayAt = 0;		// a tape's start not done yet: no keys into the state
+		bOK = FileESP::load (s_StatePath);
+		if (bOK)
+		{
+			if (e[24]) for (int i = 0; i < 2; i++) MemESP::writebyte ((uint16_t) (Get16 (e + 26) - 2 + i), e[28 + i]);
+			for (int i = 0; i < 16; i++)
+			{
+				AySound::selectedRegister = (uint8_t) i;
+				AySound::setRegisterData (e[5 + i]);
+			}
+			AySound::selectedRegister = e[4];
+			if (e[21] && Tape::tapeFileName != "none" && (int) Get16 (e + 22) < Tape::tapeNumBlocks)
+			{
+				Tape::Stop ();
+				Tape::tapeCurBlock = (int) Get16 (e + 22);	// a game that loads its levels goes on from there
+				if (Tape::tape != NULL && Tape::tapeFileType == TAPE_FTYPE_TAP) Tape::CalcTapBlockPos (Tape::tapeCurBlock);
+			}
+		}
+	}
+	CLogger::Get ()->Write (From, LogNotice, "state %s: %s", s_bStateWrite ? "saved" : "loaded", bOK ? "ok" : "failed");
+	s_nState = bOK ? 0 : -1;
+}
+
 /* ---------------------------------------------------------------- between frames */
 
 unsigned pi_emu_frames (void)
@@ -163,6 +232,7 @@ void pi_frame_hook (void)
 		s_bRequest = false;
 		TakeGame (s_Request, s_nRequestMode);
 	}
+	if (s_nState == 1) TakeState ();
 	if (s_nTypeAt != 0 && s_nEmuFrames >= s_nTypeAt)
 	{
 		s_nTypeAt = 0;
